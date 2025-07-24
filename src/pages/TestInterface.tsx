@@ -1,8 +1,11 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
 import { 
   Clock, 
   CheckCircle, 
@@ -15,6 +18,7 @@ import {
 } from "lucide-react";
 
 const TestInterface = () => {
+  const navigate = useNavigate();
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [timeLeft, setTimeLeft] = useState(3600); // 1 hour in seconds
   const [answers, setAnswers] = useState<{[key: number]: string}>({});
@@ -113,6 +117,7 @@ const TestInterface = () => {
   const submitTest = () => {
     console.log("Submitting test with answers:", answers);
     // API call to submit test and get results
+    navigate('/dashboard');
   };
 
   const progress = ((currentQuestion + 1) / testData.totalQuestions) * 100;
@@ -157,8 +162,70 @@ const TestInterface = () => {
 
       <div className="max-w-7xl mx-auto p-6">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* Question Panel */}
-          <div className="lg:col-span-3">
+          {/* Question Navigation Panel - LEFT SIDE */}
+          <div className="lg:col-span-1 order-2 lg:order-1">
+            <Card className="shadow-card sticky top-24">
+              <CardHeader>
+                <CardTitle className="text-lg">All questions</CardTitle>
+                <CardDescription>
+                  {answeredCount}/{testData.totalQuestions} answered
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  {Array.from({ length: testData.totalQuestions }, (_, index) => {
+                    const questionData = testData.questions[index] || { question: `Question ${index + 1}` };
+                    const isAnswered = answers.hasOwnProperty(index);
+                    const isFlagged = flaggedQuestions.has(index);
+                    const isCurrent = index === currentQuestion;
+                    const questionPreview = questionData.question.length > 50 
+                      ? questionData.question.substring(0, 50) + "..." 
+                      : questionData.question;
+                    
+                    return (
+                      <button
+                        key={index}
+                        onClick={() => goToQuestion(index)}
+                        className={`w-full p-3 text-left border rounded-lg transition-all duration-200 ${
+                          isCurrent 
+                            ? 'border-primary bg-primary/10 text-primary' 
+                            : isAnswered
+                            ? 'border-success bg-success/5 text-foreground'
+                            : 'border-border hover:border-primary/50 hover:bg-muted/50'
+                        }`}
+                      >
+                        <div className="flex items-start gap-3">
+                          <div className={`mt-1 w-6 h-6 rounded text-xs font-medium flex items-center justify-center shrink-0 ${
+                            isCurrent 
+                              ? 'bg-primary text-primary-foreground' 
+                              : isAnswered 
+                              ? 'bg-success text-success-foreground' 
+                              : 'bg-muted text-muted-foreground'
+                          }`}>
+                            {index + 1}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-sm font-medium text-foreground mb-1">
+                              Question {index + 1}
+                            </div>
+                            <div className="text-xs text-muted-foreground line-clamp-2">
+                              {questionPreview}
+                            </div>
+                          </div>
+                          {isFlagged && (
+                            <Flag className="w-3 h-3 text-warning shrink-0 mt-1" />
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Question Panel - RIGHT SIDE */}
+          <div className="lg:col-span-3 order-1 lg:order-2">
             <Card className="shadow-card">
               <CardHeader>
                 <div className="flex items-center justify-between">
@@ -257,64 +324,6 @@ const TestInterface = () => {
             </Card>
           </div>
 
-          {/* Navigation Panel */}
-          <div className="lg:col-span-1">
-            <Card className="shadow-card sticky top-24">
-              <CardHeader>
-                <CardTitle className="text-lg">Question Navigation</CardTitle>
-                <CardDescription>
-                  {answeredCount}/{testData.totalQuestions} answered
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-5 gap-2 mb-6">
-                  {Array.from({ length: testData.totalQuestions }, (_, index) => {
-                    const isAnswered = answers.hasOwnProperty(index);
-                    const isFlagged = flaggedQuestions.has(index);
-                    const isCurrent = index === currentQuestion;
-                    
-                    return (
-                      <button
-                        key={index}
-                        onClick={() => goToQuestion(index)}
-                        className={`w-8 h-8 text-xs font-medium rounded relative ${
-                          isCurrent 
-                            ? 'bg-primary text-primary-foreground' 
-                            : isAnswered 
-                            ? 'bg-success text-success-foreground' 
-                            : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                        }`}
-                      >
-                        {index + 1}
-                        {isFlagged && (
-                          <Flag className="w-2 h-2 absolute -top-1 -right-1 text-warning" />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-                
-                <div className="space-y-3 text-sm">
-                  <div className="flex items-center gap-2">
-                    <div className="w-4 h-4 bg-success rounded"></div>
-                    <span className="text-muted-foreground">Answered</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-4 h-4 bg-primary rounded"></div>
-                    <span className="text-muted-foreground">Current</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-4 h-4 bg-muted rounded"></div>
-                    <span className="text-muted-foreground">Not Answered</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Flag className="w-4 h-4 text-warning" />
-                    <span className="text-muted-foreground">Flagged</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
         </div>
       </div>
     </div>
