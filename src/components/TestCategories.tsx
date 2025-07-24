@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +14,8 @@ import {
 } from "lucide-react";
 
 const TestCategories = () => {
+  const navigate = useNavigate();
+  
   const categories = [
     {
       id: "academic",
@@ -58,7 +61,8 @@ const TestCategories = () => {
 
   const handleStartTest = (categoryId: string) => {
     console.log(`Starting test for category: ${categoryId}`);
-    // API integration point for test generation
+    // Navigate to test interface
+    navigate('/test');
   };
 
   return (
