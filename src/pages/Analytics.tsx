@@ -1,3 +1,4 @@
+import Navigation from "@/components/Navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -140,8 +141,10 @@ const Analytics = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-secondary p-6">
-      <div className="max-w-7xl mx-auto">
+    <>
+      <Navigation />
+      <div className="min-h-screen bg-gradient-secondary p-6 pt-24">
+        <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div>
@@ -390,7 +393,8 @@ const Analytics = () => {
           </Card>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 };
 

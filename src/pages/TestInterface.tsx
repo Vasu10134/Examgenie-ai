@@ -129,7 +129,7 @@ const TestInterface = () => {
       <div className="bg-white border-b border-border p-4 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="sm">
+            <Button variant="ghost" size="sm" onClick={() => navigate('/')}>
               <ArrowLeft className="w-4 h-4 mr-2" />
               Exit Test
             </Button>
