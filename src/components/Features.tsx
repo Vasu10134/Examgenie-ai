@@ -70,28 +70,33 @@ const Features = () => {
   ];
 
   return (
-    <section id="features" className="py-20 bg-background">
-      <div className="container mx-auto px-6">
-        <div className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-6">
+    <section id="features" className="relative py-12 sm:py-16 lg:py-20 bg-gradient-subtle overflow-hidden">
+      {/* Background Pattern */}
+      <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
+      <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl"></div>
+      <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-secondary/10 rounded-full blur-3xl"></div>
+      
+      <div className="relative container mx-auto px-4 sm:px-6">
+        <div className="text-center mb-12 sm:mb-16">
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground mb-4 sm:mb-6">
             Powerful Features for Smart Learning
           </h2>
-          <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
+          <p className="text-lg sm:text-xl text-muted-foreground max-w-3xl mx-auto">
             Our platform combines cutting-edge AI technology with intuitive design to deliver 
             the most comprehensive testing and assessment experience
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
           {features.map((feature, index) => {
             const Icon = feature.icon;
             return (
               <Card 
                 key={index}
-                className="group hover:shadow-elevated transition-all duration-300 hover:-translate-y-1 border-border/50"
+                className="group hover:shadow-elevated transition-all duration-300 hover:-translate-y-1 border-border/50 bg-card/50 backdrop-blur-sm"
               >
-                <CardHeader>
-                  <div className={`w-12 h-12 rounded-lg bg-muted flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300`}>
+                <CardHeader className="pb-4">
+                  <div className={`w-12 h-12 rounded-xl bg-gradient-primary/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300`}>
                     <Icon className={`w-6 h-6 ${feature.color}`} />
                   </div>
                   <CardTitle className="text-lg font-semibold text-foreground">
@@ -99,7 +104,7 @@ const Features = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <CardDescription className="text-muted-foreground leading-relaxed">
+                  <CardDescription className="text-muted-foreground leading-relaxed text-sm sm:text-base">
                     {feature.description}
                   </CardDescription>
                 </CardContent>
@@ -109,31 +114,31 @@ const Features = () => {
         </div>
 
         {/* Feature Highlight Section */}
-        <div className="mt-20">
-          <Card className="max-w-4xl mx-auto bg-gradient-secondary border-primary/20">
-            <CardContent className="p-12 text-center">
-              <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center mx-auto mb-6">
+        <div className="mt-16 sm:mt-20">
+          <Card className="max-w-4xl mx-auto bg-gradient-secondary border-primary/20 shadow-hero">
+            <CardContent className="p-6 sm:p-8 lg:p-12 text-center">
+              <div className="w-16 h-16 bg-gradient-primary rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-glow">
                 <Brain className="w-8 h-8 text-primary-foreground" />
               </div>
-              <h3 className="text-3xl font-bold text-foreground mb-4">
+              <h3 className="text-2xl sm:text-3xl font-bold text-foreground mb-4">
                 AI that Understands Your Learning Style
               </h3>
-              <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-8">
+              <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto mb-8">
                 Our advanced algorithms analyze your performance patterns to create personalized 
                 learning paths and generate questions that challenge you at just the right level.
               </p>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-8">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-8 mt-8">
                 <div className="text-center">
-                  <div className="text-3xl font-bold text-primary mb-2">95%</div>
-                  <div className="text-muted-foreground">Accuracy Rate</div>
+                  <div className="text-2xl sm:text-3xl font-bold text-primary mb-2">95%</div>
+                  <div className="text-sm sm:text-base text-muted-foreground">Accuracy Rate</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-3xl font-bold text-primary mb-2">2M+</div>
-                  <div className="text-muted-foreground">Questions Generated</div>
+                  <div className="text-2xl sm:text-3xl font-bold text-primary mb-2">2M+</div>
+                  <div className="text-sm sm:text-base text-muted-foreground">Questions Generated</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-3xl font-bold text-primary mb-2">50K+</div>
-                  <div className="text-muted-foreground">Active Users</div>
+                  <div className="text-2xl sm:text-3xl font-bold text-primary mb-2">50K+</div>
+                  <div className="text-sm sm:text-base text-muted-foreground">Active Users</div>
                 </div>
               </div>
             </CardContent>

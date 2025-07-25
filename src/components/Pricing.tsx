@@ -66,63 +66,68 @@ const Pricing = () => {
   };
 
   return (
-    <section id="pricing" className="py-20 bg-gradient-secondary">
-      <div className="container mx-auto px-6">
-        <div className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-6">
+    <section id="pricing" className="relative py-12 sm:py-16 lg:py-20 bg-gradient-secondary overflow-hidden">
+      {/* Background Elements */}
+      <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
+      <div className="absolute top-1/4 left-0 w-72 h-72 bg-primary/20 rounded-full blur-3xl"></div>
+      <div className="absolute bottom-1/4 right-0 w-72 h-72 bg-secondary/20 rounded-full blur-3xl"></div>
+      
+      <div className="relative container mx-auto px-4 sm:px-6">
+        <div className="text-center mb-12 sm:mb-16">
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground mb-4 sm:mb-6">
             Choose Your Perfect Plan
           </h2>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+          <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto">
             Start free and upgrade as you grow. All plans include our core AI-powered features.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 max-w-6xl mx-auto">
           {plans.map((plan, index) => (
             <Card 
               key={index}
-              className={`relative hover:shadow-elevated transition-all duration-300 hover:-translate-y-1 ${
+              className={`relative hover:shadow-elevated transition-all duration-300 hover:-translate-y-1 bg-card/80 backdrop-blur-sm ${
                 plan.popular 
-                  ? 'border-primary shadow-hero scale-105' 
+                  ? 'border-primary shadow-hero lg:scale-105' 
                   : 'border-border/50'
               }`}
             >
               {plan.popular && (
-                <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
-                  <Badge className="bg-gradient-primary text-primary-foreground px-4 py-1 shadow-card">
+                <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 z-10">
+                  <Badge className="bg-gradient-primary text-primary-foreground px-3 sm:px-4 py-1 shadow-card text-xs sm:text-sm">
                     <Star className="w-3 h-3 mr-1" />
                     Most Popular
                   </Badge>
                 </div>
               )}
               
-              <CardHeader className="text-center pb-8">
-                <CardTitle className="text-2xl font-bold text-foreground">
+              <CardHeader className="text-center pb-6 sm:pb-8">
+                <CardTitle className="text-xl sm:text-2xl font-bold text-foreground">
                   {plan.name}
                 </CardTitle>
-                <CardDescription className="text-muted-foreground">
+                <CardDescription className="text-muted-foreground text-sm sm:text-base">
                   {plan.description}
                 </CardDescription>
-                <div className="mt-6">
-                  <span className="text-5xl font-bold text-foreground">
+                <div className="mt-4 sm:mt-6">
+                  <span className="text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground">
                     ${plan.price}
                   </span>
-                  <span className="text-muted-foreground ml-2">
+                  <span className="text-muted-foreground ml-2 text-sm sm:text-base">
                     /{plan.period}
                   </span>
                 </div>
               </CardHeader>
               
-              <CardContent>
-                <div className="space-y-6">
+              <CardContent className="px-4 sm:px-6">
+                <div className="space-y-4 sm:space-y-6">
                   {/* Features */}
-                  <ul className="space-y-3">
+                  <ul className="space-y-2 sm:space-y-3">
                     {plan.features.map((feature, featureIndex) => (
                       <li key={featureIndex} className="flex items-center gap-3">
                         <div className="w-5 h-5 rounded-full bg-success flex items-center justify-center flex-shrink-0">
                           <Check className="w-3 h-3 text-success-foreground" />
                         </div>
-                        <span className="text-foreground">{feature}</span>
+                        <span className="text-foreground text-sm sm:text-base">{feature}</span>
                       </li>
                     ))}
                   </ul>
@@ -143,7 +148,7 @@ const Pricing = () => {
                   
                   {/* CTA Button */}
                   <Button 
-                    className={`w-full mt-8 ${
+                    className={`w-full mt-6 sm:mt-8 ${
                       plan.popular 
                         ? 'bg-gradient-primary hover:opacity-90 shadow-hero' 
                         : ''
@@ -161,10 +166,11 @@ const Pricing = () => {
         </div>
 
         {/* Money Back Guarantee */}
-        <div className="text-center mt-12">
-          <p className="text-muted-foreground">
+        <div className="text-center mt-8 sm:mt-12">
+          <p className="text-muted-foreground text-sm sm:text-base">
             All paid plans come with a 30-day money-back guarantee. 
-            <br />
+            <br className="hidden sm:block" />
+            <span className="sm:hidden"> </span>
             Cancel anytime, no questions asked.
           </p>
         </div>

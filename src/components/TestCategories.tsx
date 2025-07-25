@@ -10,7 +10,8 @@ import {
   GraduationCap, 
   Trophy,
   Clock,
-  Users
+  Users,
+  Sparkles
 } from "lucide-react";
 
 const TestCategories = () => {
@@ -66,43 +67,48 @@ const TestCategories = () => {
   };
 
   return (
-    <section className="py-20 bg-gradient-secondary">
-      <div className="container mx-auto px-6">
-        <div className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-6">
+    <section className="relative py-12 sm:py-16 lg:py-20 bg-gradient-secondary overflow-hidden">
+      {/* Background Pattern */}
+      <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
+      <div className="absolute top-0 right-1/3 w-96 h-96 bg-primary/10 rounded-full blur-3xl"></div>
+      <div className="absolute bottom-0 left-1/3 w-96 h-96 bg-secondary/10 rounded-full blur-3xl"></div>
+      
+      <div className="relative container mx-auto px-4 sm:px-6">
+        <div className="text-center mb-12 sm:mb-16">
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground mb-4 sm:mb-6">
             Choose Your Test Category
           </h2>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+          <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto">
             Select from our comprehensive collection of AI-generated tests across various subjects and difficulty levels
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-6xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 max-w-6xl mx-auto">
           {categories.map((category) => {
             const Icon = category.icon;
             return (
               <Card 
                 key={category.id}
-                className="group hover:shadow-elevated transition-all duration-300 hover:-translate-y-1 border-border/50"
+                className="group hover:shadow-elevated transition-all duration-300 hover:-translate-y-1 border-border/50 bg-card/80 backdrop-blur-sm"
               >
-                <CardHeader>
+                <CardHeader className="pb-4">
                   <div className="flex items-center justify-between mb-4">
-                    <div className={`w-12 h-12 rounded-lg ${category.color} flex items-center justify-center group-hover:scale-110 transition-transform duration-300`}>
+                    <div className={`w-12 h-12 rounded-xl ${category.color} flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-sm`}>
                       <Icon className="w-6 h-6" />
                     </div>
                     <Badge variant="secondary" className="text-xs">
                       {category.testCount} Tests
                     </Badge>
                   </div>
-                  <CardTitle className="text-xl font-bold text-foreground">
+                  <CardTitle className="text-lg sm:text-xl font-bold text-foreground">
                     {category.title}
                   </CardTitle>
-                  <CardDescription className="text-muted-foreground">
+                  <CardDescription className="text-muted-foreground text-sm sm:text-base">
                     {category.description}
                   </CardDescription>
                 </CardHeader>
                 
-                <CardContent>
+                <CardContent className="pt-0">
                   <div className="space-y-4">
                     {/* Subject Tags */}
                     <div className="flex flex-wrap gap-2">
@@ -140,19 +146,23 @@ const TestCategories = () => {
         </div>
 
         {/* Custom Test Generation */}
-        <div className="mt-12 text-center">
-          <Card className="max-w-2xl mx-auto border-primary/20 shadow-card">
-            <CardHeader>
-              <CardTitle className="flex items-center justify-center gap-2 text-primary">
-                <Microscope className="w-5 h-5" />
+        <div className="mt-12 sm:mt-16">
+          <Card className="max-w-2xl mx-auto text-center bg-gradient-primary border-primary/30 shadow-hero">
+            <CardContent className="p-6 sm:p-8">
+              <div className="w-12 h-12 sm:w-16 sm:h-16 bg-primary-foreground/10 rounded-2xl flex items-center justify-center mx-auto mb-4 sm:mb-6">
+                <Sparkles className="w-6 h-6 sm:w-8 sm:h-8 text-primary-foreground" />
+              </div>
+              <CardTitle className="text-xl sm:text-2xl font-bold text-primary-foreground mb-3 sm:mb-4">
                 Custom Test Generation
               </CardTitle>
-              <CardDescription>
-                Create personalized tests with AI based on your specific requirements
+              <CardDescription className="text-primary-foreground/80 mb-4 sm:mb-6 text-sm sm:text-base">
+                Can't find what you're looking for? Generate a custom test tailored to your specific needs using our AI.
               </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button variant="gradient" size="lg" className="shadow-hero">
+              <Button 
+                variant="secondary" 
+                size="lg"
+                className="bg-primary-foreground text-primary hover:bg-primary-foreground/90 w-full sm:w-auto"
+              >
                 Generate Custom Test
               </Button>
             </CardContent>
