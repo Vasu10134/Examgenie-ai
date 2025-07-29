@@ -70,11 +70,14 @@ const Features = () => {
   ];
 
   return (
-    <section id="features" className="relative py-12 sm:py-16 lg:py-20 bg-gradient-subtle overflow-hidden">
-      {/* Background Pattern */}
-      <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
-      <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl"></div>
-      <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-secondary/10 rounded-full blur-3xl"></div>
+    <section id="features" className="relative py-12 sm:py-16 lg:py-20 bg-background overflow-hidden">
+      {/* Geometric Pattern Background */}
+      <div className="absolute inset-0">
+        <div className="absolute inset-0 bg-[linear-gradient(45deg,hsl(var(--muted))_1px,transparent_1px),linear-gradient(-45deg,hsl(var(--muted))_1px,transparent_1px)] bg-[size:20px_20px] opacity-30"></div>
+      </div>
+      <div className="absolute top-1/4 -left-20 w-40 h-40 bg-primary/20 rotate-45 blur-2xl"></div>
+      <div className="absolute bottom-1/4 -right-20 w-40 h-40 bg-accent/20 rotate-45 blur-2xl"></div>
+      <div className="absolute top-3/4 left-1/3 w-32 h-32 bg-secondary/15 rounded-full blur-xl"></div>
       
       <div className="relative container mx-auto px-4 sm:px-6">
         <div className="text-center mb-12 sm:mb-16">
@@ -91,13 +94,13 @@ const Features = () => {
           {features.map((feature, index) => {
             const Icon = feature.icon;
             return (
-              <Card 
-                key={index}
-                className="group hover:shadow-elevated transition-all duration-300 hover:-translate-y-1 border-border/50 bg-card/50 backdrop-blur-sm"
-              >
+                <Card 
+                  key={index}
+                  className="group hover:shadow-card transition-all duration-300 border-2 border-transparent hover:border-primary/20 bg-card backdrop-blur-none hover:bg-card/90"
+                >
                 <CardHeader className="pb-4">
-                  <div className={`w-12 h-12 rounded-xl bg-gradient-primary/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300`}>
-                    <Icon className={`w-6 h-6 ${feature.color}`} />
+                  <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-4 group-hover:rotate-6 transition-transform duration-300 border border-primary/20">
+                    <Icon className="w-6 h-6 text-primary" />
                   </div>
                   <CardTitle className="text-lg font-semibold text-foreground">
                     {feature.title}

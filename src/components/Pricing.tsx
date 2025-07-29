@@ -66,11 +66,12 @@ const Pricing = () => {
   };
 
   return (
-    <section id="pricing" className="relative py-12 sm:py-16 lg:py-20 bg-gradient-secondary overflow-hidden">
-      {/* Background Elements */}
-      <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
-      <div className="absolute top-1/4 left-0 w-72 h-72 bg-primary/20 rounded-full blur-3xl"></div>
-      <div className="absolute bottom-1/4 right-0 w-72 h-72 bg-secondary/20 rounded-full blur-3xl"></div>
+    <section id="pricing" className="relative py-12 sm:py-16 lg:py-20 bg-gradient-primary overflow-hidden">
+      {/* Radial Gradient Background */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,hsl(var(--primary)/0.1),transparent_50%),radial-gradient(circle_at_70%_80%,hsl(var(--secondary)/0.1),transparent_50%)]"></div>
+      <div className="absolute inset-0 bg-[conic-gradient(from_0deg_at_50%_50%,transparent,hsl(var(--accent)/0.1),transparent)] opacity-50"></div>
+      <div className="absolute top-0 left-1/2 w-96 h-96 bg-accent/10 rounded-full blur-3xl -translate-x-1/2"></div>
+      <div className="absolute bottom-0 right-1/4 w-64 h-64 bg-muted/20 rounded-full blur-2xl"></div>
       
       <div className="relative container mx-auto px-4 sm:px-6">
         <div className="text-center mb-12 sm:mb-16">
@@ -86,10 +87,10 @@ const Pricing = () => {
           {plans.map((plan, index) => (
             <Card 
               key={index}
-              className={`relative hover:shadow-elevated transition-all duration-300 hover:-translate-y-1 bg-card/80 backdrop-blur-sm ${
+              className={`relative hover:shadow-hero transition-all duration-500 hover:scale-[1.02] bg-card/95 backdrop-blur-md border-2 ${
                 plan.popular 
-                  ? 'border-primary shadow-hero lg:scale-105' 
-                  : 'border-border/50'
+                  ? 'border-primary/50 shadow-glow ring-2 ring-primary/20 lg:scale-105' 
+                  : 'border-muted/30 hover:border-primary/30'
               }`}
             >
               {plan.popular && (
