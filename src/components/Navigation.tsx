@@ -11,8 +11,8 @@ const Navigation = () => {
     { label: "Home", href: "/" },
     { label: "Dashboard", href: "/dashboard" },
     { label: "Analytics", href: "/analytics" },
-    { label: "Features", href: "#features" },
-    { label: "Pricing", href: "#pricing" },
+    { label: "Features", href: "/features" },
+    { label: "Pricing", href: "/pricing" },
   ];
 
   return (
@@ -30,32 +30,19 @@ const Navigation = () => {
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-8">
             {navItems.map((item) => {
-              const isActive = location.pathname === item.href || 
-                (item.href.startsWith('#') && location.pathname === '/');
+              const isActive = location.pathname === item.href;
               
-              if (item.href.startsWith('/')) {
-                return (
-                  <Link
-                    key={item.label}
-                    to={item.href}
-                    className={`transition-colors duration-300 font-medium ${
-                      isActive ? 'text-primary' : 'text-muted-foreground hover:text-primary'
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              } else {
-                return (
-                  <a
-                    key={item.label}
-                    href={item.href}
-                    className="text-muted-foreground hover:text-primary transition-colors duration-300 font-medium"
-                  >
-                    {item.label}
-                  </a>
-                );
-              }
+              return (
+                <Link
+                  key={item.label}
+                  to={item.href}
+                  className={`transition-colors duration-300 font-medium ${
+                    isActive ? 'text-primary' : 'text-muted-foreground hover:text-primary'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
             })}
           </div>
 
@@ -83,34 +70,20 @@ const Navigation = () => {
           <div className="md:hidden py-4 border-t border-border bg-white/95 backdrop-blur-md">
             <div className="flex flex-col gap-4">
               {navItems.map((item) => {
-                const isActive = location.pathname === item.href || 
-                  (item.href.startsWith('#') && location.pathname === '/');
+                const isActive = location.pathname === item.href;
                 
-                if (item.href.startsWith('/')) {
-                  return (
-                    <Link
-                      key={item.label}
-                      to={item.href}
-                      className={`transition-colors duration-300 font-medium py-2 ${
-                        isActive ? 'text-primary' : 'text-muted-foreground hover:text-primary'
-                      }`}
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      {item.label}
-                    </Link>
-                  );
-                } else {
-                  return (
-                    <a
-                      key={item.label}
-                      href={item.href}
-                      className="text-muted-foreground hover:text-primary transition-colors duration-300 font-medium py-2"
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      {item.label}
-                    </a>
-                  );
-                }
+                return (
+                  <Link
+                    key={item.label}
+                    to={item.href}
+                    className={`transition-colors duration-300 font-medium py-2 ${
+                      isActive ? 'text-primary' : 'text-muted-foreground hover:text-primary'
+                    }`}
+                    onClick={() => setIsMenuOpen(false)}
+                  >
+                    {item.label}
+                  </Link>
+                );
               })}
               <div className="flex flex-col gap-2 pt-4 border-t border-border">
                 <Button variant="ghost" className="justify-start">Login</Button>
