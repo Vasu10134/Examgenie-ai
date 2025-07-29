@@ -1,44 +1,56 @@
+import React from "react";
+import CategoryCard from "@/pages/CategoryCard"; // ✅ adjust if path is different
+import Layout from "@/components/Layout";
+
 const categories = [
   {
     id: "ssc",
     title: "SSC Exams",
     description: "Staff Selection Commission exams for various posts",
     image: "/placeholder.svg",
+    color: "bg-yellow-200",
+    icon: () => <span>📘</span>,
+    testCount: 10,
+    subjects: ["Math", "Reasoning", "GK"],
+    difficulty: "Easy",
   },
   {
     id: "banking",
     title: "Banking Exams",
-    description: "IBPS, SBI, and RBI exams for banking sector",
+    description: "IBPS, SBI, and RBI exams for banking sector and others...",
     image: "/placeholder.svg",
+    color: "bg-blue-200",
+    icon: () => <span>🏦</span>,
+    testCount: 8,
+    subjects: ["Quant", "English", "Banking Awareness"],
+    difficulty: "Moderate",
   },
 ];
 
-import React from "react"
-import categoryData from "@/data/categories.json";
-import { Card, CardContent } from "@/components/ui/card";
-const Categories = () => {
+// ✅ This is the required prop you were missing
+const handleStartTest = (categoryId: string) => {
+  console.log("Start test clicked for:", categoryId);
+  // Add navigation logic here (like router.push(`/test/${categoryId}`)) if needed
+};
+
+const CategoriesPage = () => {
   return (
-    <div className="container mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold mb-6 text-center">All Categories</h1>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-        {categories.map((category) => (
-          <div
-            key={category.id}
-            className="bg-white border border-grey-200 rounded-xl p-5 
-            shadow-sm hover:shadow-md transition-all duration-300"
-          >
-            <img
-              src={category.image}
-              alt={category.title}
-              className="w-16 h-16 mb-4"
+    <Layout>
+      <div className="container mx-auto px-4 py-8">
+        <h1 className="text-3xl font-bold mb-6 text-center">All Categories</h1>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+          {categories.map((category) => (
+            <CategoryCard
+              key={category.id}
+              category={category}
+              handleStartTest={handleStartTest} // ✅ Pass the prop here
             />
-            <h2 className="text-xl font-semibold">{category.title}</h2>
-            <p className="text-muted-foreground">{category.description}</p>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
-    </div>
+    </Layout>
   );
 };
 
-export default Categories;
+export default CategoriesPage;
