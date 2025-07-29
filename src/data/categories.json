@@ -1,0 +1,14 @@
+[
+  {
+    "id": "ssc",
+    "title": "SSC Exams",
+    "description": "Staff Selection Commission exams for various posts",
+    "image": "/images/ssc-icon.png"
+  },
+  {
+    "id": "banking",
+    "title": "Banking Exams",
+    "description": "IBPS, SBI, and RBI exams for banking sector",
+    "image": "/images/bank-icon.png"
+  }
+]
