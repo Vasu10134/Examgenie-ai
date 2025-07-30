@@ -3,6 +3,7 @@ import Hero from "@/components/Hero";
 import TestCategories from "@/components/TestCategories";
 import Features from "@/components/Features";
 import Pricing from "@/components/Pricing";
+import ExamCard from "@/components/ExamCard";
 import Footer from "@/components/Footer";
 
 const Index = () => {
@@ -13,6 +14,7 @@ const Index = () => {
       <TestCategories />
       <Features />
       <Pricing />
+      <ExamCard />
       <Footer />
     </div>
   );
