@@ -6,7 +6,8 @@ export const categories = [
         "exams": [
             "UPSC CSE"
         ],
-        "totalExams": 1
+        "totalExams": 1,
+        "icon": "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='currentColor' viewBox='0 0 24 24'><path d='M12 1a1 1 0 0 1 1 1v2h8v2h-2v11a3 3 0 0 1-6 0v-3H9v3a3 3 0 0 1-6 0V6H1V4h8V2a1 1 0 0 1 1-1h2zm-5 5v11a1 1 0 0 0 2 0V6H7zm10 0h-2v11a1 1 0 0 0 2 0V6z'/></svg>"
     },
     {
         "_id": "6889d48d3b0eef73965bc06e",
@@ -18,7 +19,8 @@ export const categories = [
             "BITSAT",
             "VITEEE"
         ],
-        "totalExams": 4
+        "totalExams": 4,
+        "icon": "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='currentColor' viewBox='0 0 24 24'><path d='M10 2h4v4h-4V2zm-7 7h4v4H3V9zm14 0h4v4h-4V9zm-7 7h4v4h-4v-4zm-6-1h2v6H4v-6zm16 0h-2v6h2v-6zM11 8h2v8h-2V8z'/></svg>"
     },
     {
         "_id": "6889d48d3b0eef73965bc06f",
@@ -29,7 +31,8 @@ export const categories = [
             "AIIMS MBBS",
             "JIPMER"
         ],
-        "totalExams": 3
+        "totalExams": 3,
+        "icon": "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='currentColor' viewBox='0 0 24 24'><path d='M12 2a10 10 0 1 0 10 10A10.011 10.011 0 0 0 12 2zm1 15h-2v-4H7v-2h4V7h2v4h4v2h-4z'/></svg>"
     },
     {
         "_id": "6889d48d3b0eef73965bc070",
@@ -38,7 +41,8 @@ export const categories = [
         "exams": [
             "GATE"
         ],
-        "totalExams": 1
+        "totalExams": 1,
+        "icon": "<svg xmlns='http://www.w3.org/2000/svg' fill='currentColor' viewBox='0 0 24 24'><path d='M12 2a10 10 0 1 1-7.07 2.93A10 10 0 0 1 12 2zm1 5h-2v4H7v2h4v4h2v-4h4v-2h-4V7z'/></svg>"
     },
     {
         "_id": "6889d48d3b0eef73965bc071",
@@ -51,7 +55,8 @@ export const categories = [
             "XAT",
             "IIFT"
         ],
-        "totalExams": 5
+        "totalExams": 5,
+        "icon": "<svg xmlns='http://www.w3.org/2000/svg' fill='currentColor' viewBox='0 0 24 24'><path d='M16 11V5h4v6h2l-4 4-4-4h2zm-9 2H3v-2h4V7l4 4-4 4v-2zM21 21H3v-2h18v2z'/></svg>"
     },
     {
         "_id": "6889d48d3b0eef73965bc072",
@@ -62,7 +67,8 @@ export const categories = [
             "AILET",
             "LSAT India"
         ],
-        "totalExams": 3
+        "totalExams": 3,
+        "icon": "<svg xmlns='http://www.w3.org/2000/svg' fill='currentColor' viewBox='0 0 24 24'><path d='M12 2C9 2 6 4 6 7s6 13 6 13 6-10 6-13-3-5-6-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z'/></svg>"
     },
     {
         "_id": "6889d48d3b0eef73965bc073",
@@ -74,7 +80,8 @@ export const categories = [
             "Science Olympiad",
             "Math Olympiad"
         ],
-        "totalExams": 4
+        "totalExams": 4,
+        "icon": "<svg xmlns='http://www.w3.org/2000/svg' fill='currentColor' viewBox='0 0 24 24'><path d='M12 2l2.09 6.26L20 9.27l-5 3.64 1.18 6.89L12 17l-4.18 2.8L9 12.91 4 9.27l5.91-.91z'/></svg>"
     },
     {
         "_id": "6889d48d3b0eef73965bc074",
@@ -84,7 +91,8 @@ export const categories = [
             "IBPS PO",
             "SBI PO"
         ],
-        "totalExams": 2
+        "totalExams": 2,
+        "icon": "<svg xmlns='http://www.w3.org/2000/svg' fill='currentColor' viewBox='0 0 24 24'><path d='M4 10h16v2H4v-2zm0 4h16v6H4v-6zm9-10h2v2h-2V4zM9 4h2v2H9V4z'/></svg>"
     },
     {
         "_id": "6889d48d3b0eef73965bc075",
@@ -95,7 +103,8 @@ export const categories = [
             "SSC CHSL",
             "SSC JE"
         ],
-        "totalExams": 3
+        "totalExams": 3,
+        "icon": "<svg xmlns='http://www.w3.org/2000/svg' fill='currentColor' viewBox='0 0 24 24'><path d='M12 1l9 4v2h-2v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7H3V5l9-4zm1 9h2v2h-2v2h-2v-2H9v-2h2V8h2v2z'/></svg>"
     },
     {
         "_id": "6889d48d3b0eef73965bc076",

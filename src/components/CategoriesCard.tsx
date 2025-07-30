@@ -12,7 +12,7 @@ interface Category {
   _id: string;
   name: string;
   description: string;
-  icon?: JSX.Element;
+  icon?: string;
   color?: string;
   totalExams?: number;
 }
@@ -28,9 +28,16 @@ const CategoryCard: React.FC<Props> = ({ category, handleStartTest }) => {
       <CardHeader className="pb-4">
         <div className="flex items-center gap-4 mb-2">
           <div
-            className={`w-12 h-12 rounded-xl bg-yellow-200 flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-sm`}
+            className={`w-12 h-12 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-sm`}
           >
-            {<span>🏛️</span>}
+            {category.icon ? (
+              <div
+                className="w-6 h-6 text-current"
+                dangerouslySetInnerHTML={{ __html: category.icon }}
+              />
+            ) : (
+              <span>📘</span>
+            )}
           </div>
           <CardTitle className="text-lg sm:text-xl font-bold text-foreground line-clamp-2">
             {category.name}
