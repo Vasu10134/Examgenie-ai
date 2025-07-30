@@ -1,4 +1,4 @@
-[
+export const categories = [
     {
         "_id": "6889d48d3b0eef73965bc06d",
         "name": "Civil Services",

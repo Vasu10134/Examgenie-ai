@@ -9,12 +9,12 @@ import { Button } from "@/components/ui/button";
 import React from "react";
 
 interface Category {
-  id: string;
-  title: string;
+  _id: string;
+  name: string;
   description: string;
-  icon: JSX.Element;
-  color: string;
-  testCount?: number;
+  icon?: JSX.Element;
+  color?: string;
+  totalExams?: number;
 }
 
 interface Props {
@@ -28,12 +28,12 @@ const CategoryCard: React.FC<Props> = ({ category, handleStartTest }) => {
       <CardHeader className="pb-4">
         <div className="flex items-center gap-4 mb-2">
           <div
-            className={`w-12 h-12 rounded-xl ${category.color} flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-sm`}
+            className={`w-12 h-12 rounded-xl bg-yellow-200 flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-sm`}
           >
-            {category.icon}
+            {<span>🏛️</span>}
           </div>
           <CardTitle className="text-lg sm:text-xl font-bold text-foreground line-clamp-2">
-            {category.title}
+            {category.name}
           </CardTitle>
         </div>
 
@@ -47,14 +47,14 @@ const CategoryCard: React.FC<Props> = ({ category, handleStartTest }) => {
         <div className="flex items-center justify-between w-full">
           <Button
             className="group-hover:bg-primary-hover"
-            onClick={() => handleStartTest(category.id)}
+            onClick={() => handleStartTest(category._id)}
           >
             Explore Exams
           </Button>
 
-          {category.testCount !== undefined && (
+          {category.totalExams !== undefined && (
             <span className="text-sm text-muted-foreground whitespace-nowrap">
-              {category.testCount} Exams Available
+              {category.totalExams} Exams Available
             </span>
           )}
         </div>
