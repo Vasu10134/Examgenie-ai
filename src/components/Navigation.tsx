@@ -1,10 +1,14 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Brain, Menu, X } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
+import { useGoogleLogin } from '@react-oauth/google';
+
 
 const Navigation = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [user, setUser] = useState(null);
+
   const location = useLocation();
 
   const navItems = [
@@ -15,6 +19,47 @@ const Navigation = () => {
     { label: "Pricing", href: "/pricing" },
     { label: "Categories", href: "/categories" },
   ];
+
+  // Fetch user on mount
+  useEffect(() => {
+    fetch('http://localhost:5001/auth/user', {
+      credentials: 'include',
+    })
+      .then(res => {
+        console.log(res)
+        if (!res.ok) throw new Error();
+        return res.json();
+      })
+      .then(data => setUser(data))
+      .catch(() => setUser(null));
+  }, []);
+
+  // Google Login
+  const login = useGoogleLogin({
+    onSuccess: (tokenResponse) => {
+      fetch('http://localhost:5001/auth/google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ access_token: tokenResponse.access_token })
+      })
+        .then(res => res.json())
+        .then(data => setUser(data.user))
+        .catch(console.error);
+    },
+    onError: error => console.log('Login Failed', error),
+  });
+
+   // Logout
+  const logout = () => {
+    fetch('http://localhost:5001/auth/logout', {
+      method: 'POST',
+      credentials: 'include',
+    })
+      .then(() => setUser(null))
+      .catch(console.error);
+  };
+
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-b border-border">
@@ -32,14 +77,11 @@ const Navigation = () => {
           <div className="hidden md:flex items-center gap-8">
             {navItems.map((item) => {
               const isActive = location.pathname === item.href;
-              
               return (
                 <Link
                   key={item.label}
                   to={item.href}
-                  className={`transition-colors duration-300 font-medium ${
-                    isActive ? 'text-primary' : 'text-muted-foreground hover:text-primary'
-                  }`}
+                  className={`transition-colors duration-300 font-medium ${isActive ? 'text-primary' : 'text-muted-foreground hover:text-primary'}`}
                 >
                   {item.label}
                 </Link>
@@ -49,15 +91,21 @@ const Navigation = () => {
 
           {/* Desktop Actions */}
           <div className="hidden md:flex items-center gap-3">
-            <Button variant="ghost">Login</Button>
-            <Button variant="gradient">Get Started</Button>
+            {user ? (
+              <>
+                <span className="text-sm text-muted-foreground">Hello, {user.name}</span>
+                <Button variant="ghost" onClick={logout}>Logout</Button>
+              </>
+            ) : (
+              <>
+                <Button variant="ghost" onClick={() => login()}>Login</Button>
+                <Button variant="gradient">Get Started</Button>
+              </>
+            )}
           </div>
 
           {/* Mobile Menu Button */}
-          <button
-            className="md:hidden p-2"
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-          >
+          <button className="md:hidden p-2" onClick={() => setIsMenuOpen(!isMenuOpen)}>
             {isMenuOpen ? (
               <X className="w-6 h-6 text-foreground" />
             ) : (
@@ -72,14 +120,11 @@ const Navigation = () => {
             <div className="flex flex-col gap-4">
               {navItems.map((item) => {
                 const isActive = location.pathname === item.href;
-                
                 return (
                   <Link
                     key={item.label}
                     to={item.href}
-                    className={`transition-colors duration-300 font-medium py-2 ${
-                      isActive ? 'text-primary' : 'text-muted-foreground hover:text-primary'
-                    }`}
+                    className={`transition-colors duration-300 font-medium py-2 ${isActive ? 'text-primary' : 'text-muted-foreground hover:text-primary'}`}
                     onClick={() => setIsMenuOpen(false)}
                   >
                     {item.label}
@@ -87,8 +132,17 @@ const Navigation = () => {
                 );
               })}
               <div className="flex flex-col gap-2 pt-4 border-t border-border">
-                <Button variant="ghost" className="justify-start">Login</Button>
-                <Button variant="gradient" className="justify-start">Get Started</Button>
+                {user ? (
+                  <>
+                    <span className="px-4 text-muted-foreground">Hello, {user.name}</span>
+                    <Button variant="ghost" className="justify-start" onClick={logout}>Logout</Button>
+                  </>
+                ) : (
+                  <>
+                    <Button variant="ghost" className="justify-start" onClick={() => login()}>Login</Button>
+                    <Button variant="gradient" className="justify-start">Get Started</Button>
+                  </>
+                )}
               </div>
             </div>
           </div>
