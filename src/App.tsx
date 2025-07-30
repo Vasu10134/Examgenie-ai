@@ -10,6 +10,7 @@ import Analytics from "./pages/Analytics";
 import FeaturesPage from "./pages/Features";
 import PricingPage from "./pages/Pricing";
 import Categories from "./pages/Categories";
+import Exam from "./pages/Exam";
 import NotFound from "./pages/NotFound";
 import ExamCard from "./pages/ExamDetails";
 
@@ -29,7 +30,9 @@ const App = () => (
           <Route path="/features" element={<FeaturesPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/categories" element={<Categories />} />
+          <Route path="/exams" element={<Exam />} />
           <Route path="/ExamCard" element={<ExamCard />} />
+           <Route path="/exam-details/:examId" element={<ExamCard />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

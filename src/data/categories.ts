@@ -4,7 +4,7 @@ export const categories = [
         "name": "Civil Services",
         "description": "National-level administrative services recruitment exams",
         "exams": [
-            "UPSC CSE"
+            "f5dffec1-9f67-4271-ad62-fd2df912900f",
         ],
         "totalExams": 1,
         "icon": "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='currentColor' viewBox='0 0 24 24'><path d='M12 1a1 1 0 0 1 1 1v2h8v2h-2v11a3 3 0 0 1-6 0v-3H9v3a3 3 0 0 1-6 0V6H1V4h8V2a1 1 0 0 1 1-1h2zm-5 5v11a1 1 0 0 0 2 0V6H7zm10 0h-2v11a1 1 0 0 0 2 0V6z'/></svg>"
@@ -14,10 +14,10 @@ export const categories = [
         "name": "Engineering Entrance",
         "description": "Entrance exams for undergraduate engineering colleges",
         "exams": [
-            "JEE Main",
-            "JEE Advanced",
-            "BITSAT",
-            "VITEEE"
+            "a5826b8d-f03c-47ff-aa49-47c16a910b34",
+            "09da6627-0089-4d7a-9f56-2e710aa472ad",
+            "07e1e216-465b-453f-b4ea-8d7cb2e9f01e",
+            "bd8033b6-cc5b-4f90-81cd-b9216a41e129"
         ],
         "totalExams": 4,
         "icon": "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='currentColor' viewBox='0 0 24 24'><path d='M10 2h4v4h-4V2zm-7 7h4v4H3V9zm14 0h4v4h-4V9zm-7 7h4v4h-4v-4zm-6-1h2v6H4v-6zm16 0h-2v6h2v-6zM11 8h2v8h-2V8z'/></svg>"

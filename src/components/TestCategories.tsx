@@ -13,15 +13,15 @@ import {
   Users,
   Sparkles
 } from "lucide-react";
-import CategoryCard from "./ExamCard";
+import CategoryCard from "./categoryCard";
 import { categories } from "../data/categories";
 
 const TestCategories = () => {
   const navigate = useNavigate();
-  const handleStartTest = (categoryId: string) => {
-    console.log(`Starting test for category: ${categoryId}`);
-    // Navigate to test interface
-    navigate('/test');
+
+    const handleExams = (categoryId: string) => {
+    console.log("categoryId:", categoryId);
+    navigate(`/exams?categoryId=${categoryId}`);
   };
 
   return (
@@ -48,7 +48,7 @@ const TestCategories = () => {
 
               <CategoryCard
                 category={category}
-                handleStartTest={handleStartTest}
+                handleExams={handleExams}
               />
             );
           })}

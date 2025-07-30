@@ -20,7 +20,7 @@ const categoriesData = [
   },
 ];
 
-const CategoriesSection = () => {
+const CategoriesCard = () => {
   const [searchTerm, setSearchTerm] = useState("");
 
   const filteredCategories = categoriesData.filter((cat) =>
@@ -110,4 +110,4 @@ const CategoriesSection = () => {
   );
 };
 
-export default CategoriesSection;
+export default CategoriesCard;

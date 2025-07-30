@@ -1,21 +1,22 @@
 // src/pages/CategoriesPage.tsx
 
-import React, { useState } from "react";
-import CategoryCard from "@/components/ExamCard";
+import { useState } from "react";
+import CategoryCard from "../components/categoryCard";
 import Layout from "@/components/Layout";
-import { JSX } from "react";
 import { categories } from "../data/categories";
+import { useNavigate } from "react-router-dom";
 
 const CategoriesPage = () => {
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
 
   const filteredCategories = categories.filter((category) =>
     category.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const handleStartTest = (categoryId: string) => {
-    console.log("Start test clicked for:", categoryId);
-    // TODO: Add navigation logic here
+  const handleExams = (categoryId: string) => {
+    console.log("categoryId:", categoryId);
+    navigate(`/exams?categoryId=${categoryId}`);
   };
 
   return (
@@ -40,7 +41,7 @@ const CategoriesPage = () => {
             <div key={category._id} className="h-full">
               <CategoryCard
                 category={category}
-                handleStartTest={handleStartTest}
+                handleExams={handleExams}
               />
             </div>
           ))}

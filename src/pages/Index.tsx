@@ -3,7 +3,7 @@ import Hero from "@/components/Hero";
 import TestCategories from "@/components/TestCategories";
 import Features from "@/components/Features";
 import Pricing from "@/components/Pricing";
-import Categories from "@/components/CategoriesSection";
+import Categories from "@/pages/Test";
 import Footer from "@/components/Footer";
 
 const Index = () => {
