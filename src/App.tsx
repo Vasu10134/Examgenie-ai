@@ -11,7 +11,7 @@ import FeaturesPage from "./pages/Features";
 import PricingPage from "./pages/Pricing";
 import Categories from "./pages/Categories";
 import NotFound from "./pages/NotFound";
-import ExamCard from "./components/ExamCard";
+import ExamCard from "./pages/ExamDetails";
 
 const queryClient = new QueryClient();
 

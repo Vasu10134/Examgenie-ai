@@ -13,55 +13,11 @@ import {
   Users,
   Sparkles
 } from "lucide-react";
-import CategoryCard from "./CategoriesCard";
+import CategoryCard from "./ExamCard";
 import { categories } from "../data/categories";
 
 const TestCategories = () => {
   const navigate = useNavigate();
-  
-  // const categories = [
-  //   {
-  //     id: "academic",
-  //     title: "Academic Subjects",
-  //     description: "Comprehensive tests for school and college subjects",
-  //     icon: BookOpen,
-  //     color: "bg-blue-100 text-blue-600",
-  //     subjects: ["Mathematics", "Science", "English", "History"],
-  //     testCount: 150,
-  //     difficulty: "All Levels"
-  //   },
-  //   {
-  //     id: "competitive",
-  //     title: "Competitive Exams", 
-  //     description: "Prepare for major competitive examinations",
-  //     icon: Trophy,
-  //     color: "bg-purple-100 text-purple-600",
-  //     subjects: ["SAT", "GRE", "GMAT", "UPSC"],
-  //     testCount: 85,
-  //     difficulty: "Advanced"
-  //   },
-  //   {
-  //     id: "professional",
-  //     title: "Professional Skills",
-  //     description: "Industry-specific skill assessments",
-  //     icon: GraduationCap,
-  //     color: "bg-green-100 text-green-600", 
-  //     subjects: ["Programming", "Marketing", "Finance", "Design"],
-  //     testCount: 120,
-  //     difficulty: "Intermediate"
-  //   },
-  //   {
-  //     id: "languages",
-  //     title: "Language Proficiency",
-  //     description: "Test your command over different languages",
-  //     icon: Globe,
-  //     color: "bg-orange-100 text-orange-600",
-  //     subjects: ["English", "Spanish", "French", "German"],
-  //     testCount: 95,
-  //     difficulty: "All Levels"
-  //   }
-  // ];
-
   const handleStartTest = (categoryId: string) => {
     console.log(`Starting test for category: ${categoryId}`);
     // Navigate to test interface
@@ -89,60 +45,6 @@ const TestCategories = () => {
           {categories.slice(0,4).map((category) => {
             // const Icon = category.icon;
             return (
-              // <Card 
-              //   key={category.id}
-              //   className="group hover:shadow-elevated transition-all duration-300 hover:-translate-y-1 border-border/50 bg-card/80 backdrop-blur-sm"
-              // >
-              //   <CardHeader className="pb-4">
-              //     <div className="flex items-center justify-between mb-4">
-              //       <div className={`w-12 h-12 rounded-xl ${category.color} flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-sm`}>
-              //         <Icon className="w-6 h-6" />
-              //       </div>
-              //       <Badge variant="secondary" className="text-xs">
-              //         {category.testCount} Tests
-              //       </Badge>
-              //     </div>
-              //     <CardTitle className="text-lg sm:text-xl font-bold text-foreground">
-              //       {category.title}
-              //     </CardTitle>
-              //     <CardDescription className="text-muted-foreground text-sm sm:text-base">
-              //       {category.description}
-              //     </CardDescription>
-              //   </CardHeader>
-                
-              //   <CardContent className="pt-0">
-              //     <div className="space-y-4">
-              //       {/* Subject Tags */}
-              //       <div className="flex flex-wrap gap-2">
-              //         {category.subjects.map((subject) => (
-              //           <Badge key={subject} variant="outline" className="text-xs">
-              //             {subject}
-              //           </Badge>
-              //         ))}
-              //       </div>
-                    
-              //       {/* Stats */}
-              //       <div className="flex items-center gap-4 text-sm text-muted-foreground">
-              //         <div className="flex items-center gap-1">
-              //           <Clock className="w-4 h-4" />
-              //           <span>{category.difficulty}</span>
-              //         </div>
-              //         <div className="flex items-center gap-1">
-              //           <Users className="w-4 h-4" />
-              //           <span>Active Tests</span>
-              //         </div>
-              //       </div>
-                    
-              //       {/* Action Button */}
-              //       <Button 
-              //         className="w-full group-hover:bg-primary-hover"
-              //         onClick={() => handleStartTest(category.id)}
-              //       >
-              //         Start Test
-              //       </Button>
-              //     </div>
-              //   </CardContent>
-              // </Card>
 
               <CategoryCard
                 category={category}
