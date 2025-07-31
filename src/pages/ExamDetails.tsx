@@ -1,13 +1,13 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { exams } from "@/data/exams";
 
 const ExamDetails = () => {
 
   const { examId } = useParams();
   const exam = exams.find((e) => e._id === examId);
-
+  const navigate = useNavigate();
 
   if (!exam) {
     return (
@@ -16,10 +16,14 @@ const ExamDetails = () => {
       </div>
     );
   }
-
+  
   const relatedExams = exams
-    .filter((e) => e.category === exam.category && e._id !== exam._id)
-    .slice(0, 3);
+  .filter((e) => e.category === exam.category && e._id !== exam._id)
+  .slice(0, 3);
+  
+  const handleStartExam = () => {
+    navigate("/test", { state: { mode: "exam", examId: exam._id } });
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-t from-black via-gray-900 to-indigo-600 text-white p-6">
@@ -57,10 +61,10 @@ const ExamDetails = () => {
           <div className="bg-black/30 border border-gray-700 rounded-lg p-4 col-span-2">
             <h2 className="text-lg font-semibold mb-4">Ready to Start?</h2>
             <p className="text-sm mb-4">Begin your {exam.name} examination now</p>
-            <Button className="w-full mb-3 bg-purple-600 hover:bg-purple-700">
+            <Button onClick={handleStartExam} className="w-full mb-3 bg-purple-600 hover:bg-purple-700">
               Start Exam Now
             </Button>
-            <Button className="w-full bg-black text-white hover:bg-gray-900">
+            <Button onClick={handleStartExam} className="w-full bg-black text-white hover:bg-gray-900">
               Practice Mode
             </Button>
           </div>
