@@ -1,99 +1,111 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
-import CategoryCard from "../components/CategoryCard";
-import Layout from "@/components/Layout";
-import { categories as allCategories } from "../data/categories";
+import React from "react";
+import { BookOpen, Users, TrendingUp, FolderOpen } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
-const PAGE_SIZE = 9;
+import { Button } from "@/components/ui/button";
+import CategoryCard from "../components/CategoryCard";
+import InfiniteScrollWrapper from "@/components/InfiniteScroll";
+import SearchBar from "@/components/SearchBar";
+import Navigation from "@/components/Navigation"; // 🧭 Top navbar
+import Footer from "@/components/Footer"; // 👣 Bottom footer
+import { useCategories } from "@/hooks/useCategories";
 
-const CategoriesPage = () => {
+const CategoriesCard = () => {
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState("");
 
-  const [visibleCategories, setVisibleCategories] = useState(allCategories.slice(0, PAGE_SIZE));
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(allCategories.length > PAGE_SIZE);
-  const [isLoading, setIsLoading] = useState(false);
+  const {
+    searchQuery,
+    setSearchQuery,
+    filteredCategories,
+    isLoading,
+    hasMore,
+    loadMore,
+  } = useCategories();
 
-  const observer = useRef<IntersectionObserver | null>(null);
-  const lastItemRef = useCallback(
-    (node: HTMLDivElement | null) => {
-      if (isLoading) return;
-      if (observer.current) observer.current.disconnect();
-
-      observer.current = new IntersectionObserver((entries) => {
-        if (entries[0].isIntersecting && hasMore) {
-          loadMore();
-        }
-      });
-
-      if (node) observer.current.observe(node);
-    },
-    [isLoading, hasMore]
-  );
-
-  const loadMore = () => {
-    setIsLoading(true);
-    setTimeout(() => {
-      const nextPage = page + 1;
-      const newItems = allCategories.slice(0, nextPage * PAGE_SIZE);
-      setVisibleCategories(newItems);
-      setPage(nextPage);
-      setHasMore(newItems.length < allCategories.length);
-      setIsLoading(false);
-    }, 500); // simulate loading
+  const handleExams = (id: string) => {
+    navigate(`/exams?categoryId=${id}`);
   };
-
-  const handleExams = (categoryId: string) => {
-    console.log("categoryId:", categoryId);
-    navigate(`/exams?categoryId=${categoryId}`);
-  };
-
-  const filteredCategories = visibleCategories.filter((category) =>
-    category.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
 
   return (
-    <Layout>
-      <div className="max-w-7xl mx-auto px-4 pt-24 pb-8">
-        <h1 className="text-4xl font-extrabold text-gray-800 mb-8 text-center">
-          📚 Explore Categories
-        </h1>
+    <div className="min-h-screen bg-white text-gray-900 flex flex-col">
+      {/* 🧭 Navbar */}
+      <Navigation />
 
-        <div className="mb-6 flex justify-center">
-          <input
-            type="text"
-            placeholder="Search categories..."
-            className="w-full max-w-md px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
+      {/* === Main Title Section === */}
+      <section className="max-w-6xl mx-auto pt-20 px-4 text-center">
+        <div className="flex items-center justify-center gap-3 mb-6">
+          <FolderOpen className="h-10 w-10 text-blue-600 bg-white rounded-full p-1" />
+          <h1 className="text-4xl font-bold">Explore Exams by Categories</h1>
         </div>
+        <p className="text-sm text-gray-600">
+          Choose your desired category and unlock exam-specific preparation journeys.
+        </p>
+      </section>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-          {filteredCategories.map((category, index) => {
-            const isLast = index === filteredCategories.length - 1;
-            return (
-              <div
-                key={category._id}
-                ref={isLast ? lastItemRef : null}
-                className="h-full"
-              >
-                <CategoryCard category={category} handleExams={handleExams} />
-              </div>
-            );
-          })}
+      {/* === Header Info Icons === */}
+      <section className="max-w-6xl mx-auto py-12 px-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 text-center border-b border-gray-300">
+        <div className="flex flex-col items-center">
+          <BookOpen className="mb-2 h-6 w-6 text-white bg-blue-500 rounded-full p-1" />
+          <h3 className="font-semibold text-lg">Comprehensive Coverage</h3>
+          <p className="text-sm text-gray-600">
+            Practice with 63+ exams across all categories
+          </p>
         </div>
+        <div className="flex flex-col items-center">
+          <Users className="mb-2 h-6 w-6 text-white bg-blue-500 rounded-full p-1" />
+          <h3 className="font-semibold text-lg">Community Driven</h3>
+          <p className="text-sm text-gray-600">
+            Join thousands of students preparing for their dream careers
+          </p>
+        </div>
+        <div className="flex flex-col items-center">
+          <TrendingUp className="mb-2 h-6 w-6 text-white bg-blue-500 rounded-full p-1" />
+          <h3 className="font-semibold text-lg">Track Progress</h3>
+          <p className="text-sm text-gray-600">
+            Monitor your performance and improve with detailed analytics
+          </p>
+        </div>
+      </section>
 
-        {isLoading && (
-          <p className="text-center text-muted-foreground mt-4">Loading more...</p>
-        )}
-        {!hasMore && (
-          <p className="text-center text-muted-foreground mt-4">No more categories to load.</p>
-        )}
-      </div>
-    </Layout>
+      {/* === Explore Categories Heading + Search === */}
+      <section className="text-center py-12 px-4">
+        <h2 className="text-3xl font-bold mb-2">Explore Categories</h2>
+        <p className="text-sm text-gray-600 mb-6">
+          Choose from our wide range of exam categories and start your preparation journey
+        </p>
+
+        <SearchBar
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder="Search category..."
+        />
+      </section>
+
+      {/* === Categories Cards with Infinite Scroll === */}
+      <InfiniteScrollWrapper
+        isLoading={isLoading}
+        hasMore={hasMore}
+        onLoadMore={loadMore}
+      >
+        <section className="max-w-6xl mx-auto px-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 pb-12">
+          {filteredCategories.map((category) => (
+            <div key={category._id} className="h-full">
+              <CategoryCard category={category} handleExams={handleExams} />
+            </div>
+          ))}
+
+          {filteredCategories.length === 0 && (
+            <p className="text-center text-gray-500 col-span-full">
+              😕 No categories found.
+            </p>
+          )}
+        </section>
+      </InfiniteScrollWrapper>
+
+      {/* 👣 Footer */}
+      <Footer />
+    </div>
   );
 };
 
-export default CategoriesPage;
+export default CategoriesCard;

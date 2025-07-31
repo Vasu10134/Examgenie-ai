@@ -3,13 +3,15 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import Test from "./pages/Categories";
+
 import Index from "./pages/Index";
 import Dashboard from "./pages/Dashboard";
 import TestInterface from "./pages/TestInterface";
 import Analytics from "./pages/Analytics";
 import FeaturesPage from "./pages/Features";
 import PricingPage from "./pages/Pricing";
-import Categories from "./pages/Categories";
+import Categories from "./pages/CategoriesPage";
 import Exam from "./pages/Exam";
 import NotFound from "./pages/NotFound";
 import ExamCard from "./pages/ExamDetails";
@@ -29,7 +31,7 @@ const App = () => (
           <Route path="/analytics" element={<Analytics />} />
           <Route path="/features" element={<FeaturesPage />} />
           <Route path="/pricing" element={<PricingPage />} />
-          <Route path="/categories" element={<Categories />} />
+          <Route path="/categories" element={<Test />} />
           <Route path="/exams" element={<Exam />} />
           <Route path="/ExamCard" element={<ExamCard />} />
            <Route path="/exam-details/:examId" element={<ExamCard />} />
