@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import CategoryCard from '@/components/categoryCard'; // ✅ adjust path if needed
+import CategoryCard from '@/components/CategoryCard'; // ✅ adjust path if needed
 
 type Category = {
   _id: string;

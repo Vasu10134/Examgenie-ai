@@ -13,7 +13,8 @@ const Navigation = () => {
     { label: "Analytics", href: "/analytics" },
     { label: "Features", href: "/features" },
     { label: "Pricing", href: "/pricing" },
-    { label: "Categories", href: "/categories" },
+    { label: "Categories", href: "/test" },
+    { label: "Exams", href: "/Exams"},
   ];
 
   return (

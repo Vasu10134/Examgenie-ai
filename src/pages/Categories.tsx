@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import CategoryCard from "../components/categoryCard";
+import CategoryCard from "../components/CategoryCard";
 import Layout from "@/components/Layout";
 import { categories as allCategories } from "../data/categories";
 import { useNavigate } from "react-router-dom";

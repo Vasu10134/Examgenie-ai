@@ -1,18 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { 
-  BookOpen, 
-  Calculator, 
-  Globe, 
-  Microscope, 
-  GraduationCap, 
-  Trophy,
-  Clock,
-  Users,
-  Sparkles
-} from "lucide-react";
+import { Sparkles } from "lucide-react";
 import CategoryCard from "./categoryCard";
 import { categories } from "../data/categories";
 
