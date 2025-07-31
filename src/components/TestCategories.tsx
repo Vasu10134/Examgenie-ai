@@ -1,16 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { 
-  BookOpen, 
-  Calculator, 
-  Globe, 
-  Microscope, 
-  GraduationCap, 
-  Trophy,
-  Clock,
-  Users,
+import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
+import {
   Sparkles
 } from "lucide-react";
 import CategoryCard from "./categoryCard";
@@ -30,7 +21,7 @@ const TestCategories = () => {
       <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
       <div className="absolute top-0 right-1/3 w-96 h-96 bg-primary/10 rounded-full blur-3xl"></div>
       <div className="absolute bottom-0 left-1/3 w-96 h-96 bg-secondary/10 rounded-full blur-3xl"></div>
-      
+
       <div className="relative container mx-auto px-4 sm:px-6">
         <div className="text-center mb-12 sm:mb-16">
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground mb-4 sm:mb-6">
@@ -42,10 +33,8 @@ const TestCategories = () => {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 max-w-6xl mx-auto">
-          {categories.slice(0,4).map((category) => {
-            // const Icon = category.icon;
+          {categories.slice(0, 4).map((category) => {
             return (
-
               <CategoryCard
                 category={category}
                 handleExams={handleExams}
@@ -67,8 +56,8 @@ const TestCategories = () => {
               <CardDescription className="text-primary-foreground/80 mb-4 sm:mb-6 text-sm sm:text-base">
                 Can't find what you're looking for? Generate a custom test tailored to your specific needs using our AI.
               </CardDescription>
-              <Button 
-                variant="secondary" 
+              <Button
+                variant="secondary"
                 size="lg"
                 className="bg-primary-foreground text-primary hover:bg-primary-foreground/90 w-full sm:w-auto"
               >
