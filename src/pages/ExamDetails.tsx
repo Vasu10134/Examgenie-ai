@@ -1,7 +1,7 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { useParams, useNavigate } from "react-router-dom";
-import { exams } from "@/data/exams";
+import { exams } from "@/data/examsInfo";
 
 const ExamDetails = () => {
 
@@ -16,13 +16,27 @@ const ExamDetails = () => {
       </div>
     );
   }
-  
+
   const relatedExams = exams
-  .filter((e) => e.category === exam.category && e._id !== exam._id)
-  .slice(0, 3);
-  
+    .filter((e) => e.category === exam.category && e._id !== exam._id)
+    .slice(0, 3);
+
   const handleStartExam = () => {
-    navigate("/test", { state: { mode: "exam", examId: exam._id } });
+    navigate("/test", {
+      state: {
+        examId: exam._id,
+        mode: "exam",
+      },
+    });
+  };
+
+  const handlePracticeMode = () => {
+    navigate("/test", {
+      state: {
+        examId: exam._id,
+        mode: "practice",
+      },
+    });
   };
 
   return (
@@ -64,7 +78,7 @@ const ExamDetails = () => {
             <Button onClick={handleStartExam} className="w-full mb-3 bg-purple-600 hover:bg-purple-700">
               Start Exam Now
             </Button>
-            <Button onClick={handleStartExam} className="w-full bg-black text-white hover:bg-gray-900">
+            <Button onClick={handlePracticeMode} className="w-full bg-black text-white hover:bg-gray-900">
               Practice Mode
             </Button>
           </div>
