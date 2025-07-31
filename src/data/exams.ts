@@ -54,7 +54,7 @@ export const exams = [
     "description": "JEE Main is a national-level entrance examination conducted for admission to undergraduate engineering programs (B.E., B.Tech., B.Arch., B.Planning.) in various NITs, IIITs, other centrally funded technical institutions, and some state government engineering colleges. It assesses a candidate's knowledge in Physics, Chemistry, and Mathematics.",
     "durationMinutes": 180,
     "totalQuestions": 90,
-    "difficulty": "Medium to Hard",
+    "difficulty": "Medium",
     "participants": 900000,
     "category": "Engineering Entrance",
     "level": "Entry",
