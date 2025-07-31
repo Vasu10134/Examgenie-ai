@@ -10,49 +10,6 @@ import { categories } from "../data/categories";
 const TestCategories = () => {
   const navigate = useNavigate();
 
-  // const categories = [
-  //   {
-  //     id: "academic",
-  //     title: "Academic Subjects",
-  //     description: "Comprehensive tests for school and college subjects",
-  //     icon: BookOpen,
-  //     color: "bg-blue-100 text-blue-600",
-  //     subjects: ["Mathematics", "Science", "English", "History"],
-  //     testCount: 150,
-  //     difficulty: "All Levels"
-  //   },
-  //   {
-  //     id: "competitive",
-  //     title: "Competitive Exams", 
-  //     description: "Prepare for major competitive examinations",
-  //     icon: Trophy,
-  //     color: "bg-purple-100 text-purple-600",
-  //     subjects: ["SAT", "GRE", "GMAT", "UPSC"],
-  //     testCount: 85,
-  //     difficulty: "Advanced"
-  //   },
-  //   {
-  //     id: "professional",
-  //     title: "Professional Skills",
-  //     description: "Industry-specific skill assessments",
-  //     icon: GraduationCap,
-  //     color: "bg-green-100 text-green-600", 
-  //     subjects: ["Programming", "Marketing", "Finance", "Design"],
-  //     testCount: 120,
-  //     difficulty: "Intermediate"
-  //   },
-  //   {
-  //     id: "languages",
-  //     title: "Language Proficiency",
-  //     description: "Test your command over different languages",
-  //     icon: Globe,
-  //     color: "bg-orange-100 text-orange-600",
-  //     subjects: ["English", "Spanish", "French", "German"],
-  //     testCount: 95,
-  //     difficulty: "All Levels"
-  //   }
-  // ];
-
   const handleStartTest = (categoryId: string) => {
     console.log(`Starting test for category: ${categoryId}`);
     // Navigate to test interface
