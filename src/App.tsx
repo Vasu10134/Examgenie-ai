@@ -13,6 +13,7 @@ import Categories from "./pages/Categories";
 import Exam from "./pages/Exam";
 import NotFound from "./pages/NotFound";
 import ExamCard from "./pages/ExamDetails";
+import ScrollToTop from "./components/ScrollToTop";
 
 import { GoogleOAuthProvider } from '@react-oauth/google';
 
@@ -25,6 +26,7 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
+          <ScrollToTop />
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/dashboard" element={<Dashboard />} />
