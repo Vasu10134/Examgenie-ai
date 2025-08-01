@@ -1,280 +1,460 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { ArrowLeft, BookOpen, Target, TrendingUp, CheckCircle, Info, Loader2 } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
-
-const allPapers = [
-  {
-    title: "Basic Concepts",
-    difficulty: "Easy",
-    questions: 15,
-    duration: "30 mins",
-    attempts: 3,
-    color: "green",
-  },
-  {
-    title: "Intermediate Problems",
-    difficulty: "Medium",
-    questions: 20,
-    duration: "45 mins",
-    attempts: 2,
-    color: "yellow",
-  },
-  {
-    title: "Advanced Applications",
-    difficulty: "Hard",
-    questions: 15,
-    duration: "45 mins",
-    attempts: 1,
-    color: "red",
-  },
-  {
-    title: "Mock Test 1",
-    difficulty: "Medium",
-    questions: 25,
-    duration: "60 mins",
-    attempts: 2,
-    color: "yellow",
-  },
-  {
-    title: "Final Assessment",
-    difficulty: "Hard",
-    questions: 30,
-    duration: "90 mins",
-    attempts: 1,
-    color: "red",
-  },
-  {
-    title: "Practice Set",
-    difficulty: "Easy",
-    questions: 10,
-    duration: "20 mins",
-    attempts: 5,
-    color: "green",
-  },
-  {
-    title: "Special Set A",
-    difficulty: "Medium",
-    questions: 22,
-    duration: "50 mins",
-    attempts: 2,
-    color: "yellow",
-  },
-  {
-    title: "Challenger Quiz",
-    difficulty: "Hard",
-    questions: 28,
-    duration: "80 mins",
-    attempts: 1,
-    color: "red",
-  },
-  {
-    title: "Concept Drill",
-    difficulty: "Easy",
-    questions: 12,
-    duration: "25 mins",
-    attempts: 4,
-    color: "green",
-  },
-  {
-    title: "Maths Mega Test",
-    difficulty: "Hard",
-    questions: 40,
-    duration: "120 mins",
-    attempts: 1,
-    color: "red",
-  },
-];
+import { fetchExamWithSets, ExamWithSets, ExamSet } from "@/utils/api";
 
 const ExamDetails = () => {
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState("");
+  const { examId } = useParams<{ examId: string }>();
+  const [examWithSets, setExamWithSets] = useState<ExamWithSets | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const filteredPapers = allPapers.filter((paper) =>
-    paper.title.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  useEffect(() => {
+    const loadExamDetails = async () => {
+      if (!examId) {
+        setError("Exam ID is required");
+        setLoading(false);
+        return;
+      }
 
-  // Group papers by difficulty
-  const groupedPapers = {
-    Easy: filteredPapers.filter(paper => paper.difficulty === "Easy"),
-    Medium: filteredPapers.filter(paper => paper.difficulty === "Medium"),
-    Hard: filteredPapers.filter(paper => paper.difficulty === "Hard")
+      try {
+        setLoading(true);
+        console.log('Fetching exam details for ID:', examId);
+        const data = await fetchExamWithSets(examId);
+        console.log('Exam with sets data received:', data);
+        setExamWithSets(data);
+      } catch (err) {
+        setError("Failed to load exam details");
+        console.error('Error loading exam details:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadExamDetails();
+  }, [examId]);
+
+  const getExamName = (name: string | { name: string; description: string; example_data?: any }) => {
+    if (typeof name === 'string') {
+      return name;
+    }
+    return name.name || 'Unnamed Exam';
   };
 
+  const getDifficultyColor = (difficulty: string) => {
+    switch (difficulty.toLowerCase()) {
+      case "easy":
+        return "bg-green-100 text-green-800 border-green-200";
+      case "medium":
+        return "bg-yellow-100 text-yellow-800 border-yellow-200";
+      case "hard":
+        return "bg-red-100 text-red-800 border-red-200";
+      default:
+        return "bg-gray-100 text-gray-800 border-gray-200";
+    }
+  };
+
+  const formatParticipants = (participants: number | string) => {
+    if (typeof participants === 'number') {
+      return participants.toLocaleString();
+    }
+    return participants || "N/A";
+  };
+
+  const groupExamSetsByDifficulty = (examSets: ExamSet[]) => {
+    return {
+      Easy: examSets.filter(set => set.difficulty.toLowerCase() === "easy"),
+      Medium: examSets.filter(set => set.difficulty.toLowerCase() === "medium"),
+      Hard: examSets.filter(set => set.difficulty.toLowerCase() === "hard")
+    };
+  };
+
+  const getDifficultyColorForSet = (difficulty: string) => {
+    switch (difficulty.toLowerCase()) {
+      case "easy":
+        return {
+          border: "border-green-500",
+          bg: "bg-green-50",
+          badge: "bg-green-100 text-green-700",
+          button: "bg-green-600 hover:bg-green-700",
+          header: "text-green-600"
+        };
+      case "medium":
+        return {
+          border: "border-yellow-500",
+          bg: "bg-yellow-50",
+          badge: "bg-yellow-100 text-yellow-700",
+          button: "bg-yellow-600 hover:bg-yellow-700",
+          header: "text-yellow-600"
+        };
+      case "hard":
+        return {
+          border: "border-red-500",
+          bg: "bg-red-50",
+          badge: "bg-red-100 text-red-700",
+          button: "bg-red-600 hover:bg-red-700",
+          header: "text-red-600"
+        };
+      default:
+        return {
+          border: "border-gray-500",
+          bg: "bg-gray-50",
+          badge: "bg-gray-100 text-gray-700",
+          button: "bg-gray-600 hover:bg-gray-700",
+          header: "text-gray-600"
+        };
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-background to-secondary/20">
+        <Navigation />
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <div className="text-center">
+            <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
+            <p className="text-muted-foreground">Loading exam details...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !examWithSets) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-background to-secondary/20">
+        <Navigation />
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <div className="text-center">
+            <BookOpen className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+            <h3 className="text-xl font-medium mb-2">Error Loading Exam</h3>
+            <p className="text-muted-foreground mb-4">{error}</p>
+            <Button onClick={() => window.location.reload()}>
+              Try Again
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const { exam, examSets } = examWithSets;
+  const groupedSets = groupExamSetsByDifficulty(examSets);
 
   return (
-    <div className="bg-white text-black min-h-screen flex flex-col">
+    <div className="min-h-screen bg-gradient-to-br from-background to-secondary/20">
       <Navigation />
-
-      <div className="max-w-6xl mx-auto px-4 pt-24 pb-16 flex-grow">
-        {/* Back Button */}
-        <div className="mb-6">
-          <button
-            onClick={() => navigate(-1)}
-            className="flex items-center gap-2 text-blue-600 hover:text-blue-700 font-medium transition-colors duration-200"
-          >
-            <svg
-              className="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              xmlns="http://www.w3.org/2000/svg"
+      
+      {/* Hero Section */}
+      <div className="bg-gradient-primary text-white pt-20">
+        <div className="container mx-auto px-4 py-8">
+          <div className="flex items-center gap-4 mb-4">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate(-1)}
+              className="text-white hover:bg-white/20"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M15 19l-7-7 7-7"
-              />
-            </svg>
-            Back
-          </button>
-        </div>
-
-        {/* Title + Search */}
-        <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-blue-600 mb-2">
-              Advanced Mathematics Certification
-            </h1>
-            <p className="text-gray-700">
-              Comprehensive mathematics exam covering algebra, calculus, and statistics
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back
+            </Button>
+          </div>
+          
+          <div className="max-w-4xl">
+            <div className="flex items-center gap-3 mb-4">
+              <h1 className="text-3xl md:text-4xl font-bold">
+                {getExamName(exam.name)}
+              </h1>
+              <Badge className={`text-sm ${getDifficultyColor(exam.difficulty)}`}>
+                {exam.difficulty}
+              </Badge>
+            </div>
+            <p className="text-white/90 text-lg mb-6">
+              {exam.description}
             </p>
+            
+            {/* Quick Stats */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="text-center">
+                <div className="text-2xl font-bold">{exam.totalQuestions || "N/A"}</div>
+                <div className="text-white/80 text-sm">Questions</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold">{exam.durationMinutes}</div>
+                <div className="text-white/80 text-sm">Minutes</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold">{formatParticipants(exam.participants)}</div>
+                <div className="text-white/80 text-sm">Participants</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold">{examSets.length}</div>
+                <div className="text-white/80 text-sm">Practice Sets</div>
+              </div>
+            </div>
           </div>
-          {/* <div className="w-full md:w-72">
-            <SearchBar
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder="Search papers..."
-              onSubmit={() => {
-                console.log("Searching:", searchQuery);
-              }}
-            />
-          </div> */}
         </div>
+      </div>
 
-        {/* Grid: Questions, Duration, Papers */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-          <div className="border border-blue-500 rounded-lg p-4 text-center">
-            <p className="text-sm text-gray-500">Total Questions</p>
-            <p className="text-2xl font-semibold">50</p>
-          </div>
-          <div className="border border-blue-500 rounded-lg p-4 text-center">
-            <p className="text-sm text-gray-500">Duration</p>
-            <p className="text-2xl font-semibold">120 mins</p>
-          </div>
-          <div className="border border-blue-500 rounded-lg p-4 text-center">
-            <p className="text-sm text-gray-500">Papers Available</p>
-            <p className="text-2xl font-semibold">{filteredPapers.length}</p>
+      <div className="container mx-auto px-4 py-8">
+        {/* Exam Overview Section */}
+        <div className="mb-8">
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            {/* Exam Info */}
+            <div className="lg:col-span-3">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Info className="h-5 w-5" />
+                    About This Exam
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                      <div className="text-sm text-muted-foreground">Category</div>
+                      <div className="font-medium">{exam.category}</div>
+                    </div>
+                    <div>
+                      <div className="text-sm text-muted-foreground">Level</div>
+                      <div className="font-medium">{exam.level}</div>
+                    </div>
+                    <div>
+                      <div className="text-sm text-muted-foreground">Type</div>
+                      <div className="font-medium">{exam.type}</div>
+                    </div>
+                    <div>
+                      <div className="text-sm text-muted-foreground">Attempts</div>
+                      <div className="font-medium">{exam.attempts}</div>
+                    </div>
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    {exam.description}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Quick Actions */}
+            <div>
+              <Card className="border-primary/20">
+                <CardHeader>
+                  <CardTitle className="text-center text-sm">Quick Start</CardTitle>
+                </CardHeader>
+                <CardContent className="text-center space-y-3">
+                  <div className="p-3 bg-primary/5 rounded-lg">
+                    <Target className="h-6 w-6 text-primary mx-auto mb-1" />
+                    <div className="text-xs text-muted-foreground">
+                      {examSets.length} practice sets available
+                    </div>
+                  </div>
+                  <Button size="sm" className="w-full">
+                    <BookOpen className="h-3 w-3 mr-1" />
+                    View Instructions
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
           </div>
         </div>
 
         {/* Instructions */}
-        <div className="bg-white border border-gray-300 rounded-lg p-6 mb-10">
-          <h2 className="text-xl font-semibold text-black mb-4">Instructions</h2>
-          <ul className="list-disc ml-5 space-y-2 text-gray-700">
-            <li>Read all questions carefully before answering</li>
-            <li>You can navigate between questions freely</li>
-            <li>Make sure to save your progress regularly</li>
-            <li>Calculator is allowed for computation questions</li>
-            <li>Submit before the time limit expires</li>
-          </ul>
-        </div>
-
-        {/* Easy Papers */}
-        {groupedPapers.Easy.length > 0 && (
-          <div className="mb-8">
-            <h2 className="text-xl font-semibold mb-4 text-green-600">
-              Easy ({groupedPapers.Easy.length})
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {groupedPapers.Easy.map((paper, index) => (
-                <div
-                  key={index}
-                  className="border border-green-500 rounded-lg p-4 flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex justify-between items-center mb-2">
-                      <h3 className="text-lg font-semibold">{paper.title}</h3>
-                      <span className="text-xs font-bold px-2 py-1 rounded-full bg-green-100 text-green-700">
-                        {paper.difficulty}
-                      </span>
-                    </div>
-                    <p className="text-sm text-gray-700">Questions: {paper.questions}</p>
-                    <p className="text-sm text-gray-700">Duration: {paper.duration}</p>
-                    <p className="text-sm text-gray-700">Attempts: {paper.attempts}</p>
-                  </div>
-                  <button className="mt-4 bg-green-600 hover:bg-green-700 text-white py-2 rounded-full text-sm font-medium transition duration-200">
-                    ▶ Start Exam
-                  </button>
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CheckCircle className="h-5 w-5" />
+              Instructions
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {exam.instructions.slice(0, 6).map((instruction, index) => (
+                <div key={index} className="flex items-start gap-2">
+                  <div className="w-2 h-2 bg-primary rounded-full mt-2 flex-shrink-0"></div>
+                  <span className="text-sm">{instruction}</span>
                 </div>
               ))}
+            </div>
+            {exam.instructions.length > 6 && (
+              <Button variant="ghost" size="sm" className="mt-3">
+                View All Instructions
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Practice Sets - Easy */}
+        {groupedSets.Easy.length > 0 && (
+          <div className="mb-8">
+            <h2 className={`text-xl font-semibold mb-4 ${getDifficultyColorForSet("easy").header}`}>
+              Easy Level ({groupedSets.Easy.length} sets)
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {groupedSets.Easy.map((examSet) => {
+                const colors = getDifficultyColorForSet(examSet.difficulty);
+                return (
+                  <Card key={examSet._id} className={`${colors.border} ${colors.bg} hover:shadow-lg transition-all duration-300`}>
+                    <CardHeader className="pb-3">
+                      <div className="flex justify-between items-start">
+                        <CardTitle className="text-lg">{examSet.name}</CardTitle>
+                        <Badge className={`text-xs ${colors.badge}`}>
+                          {examSet.difficulty}
+                        </Badge>
+                      </div>
+                      <div className="text-sm text-muted-foreground">
+                        {examSet.description}
+                      </div>
+                    </CardHeader>
+                    <CardContent className="pt-0">
+                      <div className="space-y-2 mb-4">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Questions:</span>
+                          <span className="font-medium">{examSet.questions}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Duration:</span>
+                          <span className="font-medium">{examSet.duration} min</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Attempts:</span>
+                          <span className="font-medium">{examSet.attempts}</span>
+                        </div>
+                      </div>
+                      <Button className={`w-full ${colors.button} text-white`}>
+                        ▶ Start Practice
+                      </Button>
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
           </div>
         )}
 
-        {/* Medium Papers */}
-        {groupedPapers.Medium.length > 0 && (
+        {/* Practice Sets - Medium */}
+        {groupedSets.Medium.length > 0 && (
           <div className="mb-8">
-            <h2 className="text-xl font-semibold mb-4 text-yellow-600">
-              Medium ({groupedPapers.Medium.length})
+            <h2 className={`text-xl font-semibold mb-4 ${getDifficultyColorForSet("medium").header}`}>
+              Medium Level ({groupedSets.Medium.length} sets)
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {groupedPapers.Medium.map((paper, index) => (
-                <div
-                  key={index}
-                  className="border border-yellow-500 rounded-lg p-4 flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex justify-between items-center mb-2">
-                      <h3 className="text-lg font-semibold">{paper.title}</h3>
-                      <span className="text-xs font-bold px-2 py-1 rounded-full bg-yellow-100 text-yellow-700">
-                        {paper.difficulty}
-                      </span>
-                    </div>
-                    <p className="text-sm text-gray-700">Questions: {paper.questions}</p>
-                    <p className="text-sm text-gray-700">Duration: {paper.duration}</p>
-                    <p className="text-sm text-gray-700">Attempts: {paper.attempts}</p>
-                  </div>
-                  <button className="mt-4 bg-yellow-600 hover:bg-yellow-700 text-white py-2 rounded-full text-sm font-medium transition duration-200">
-                    ▶ Start Exam
-                  </button>
-                </div>
-              ))}
+              {groupedSets.Medium.map((examSet) => {
+                const colors = getDifficultyColorForSet(examSet.difficulty);
+                return (
+                  <Card key={examSet._id} className={`${colors.border} ${colors.bg} hover:shadow-lg transition-all duration-300`}>
+                    <CardHeader className="pb-3">
+                      <div className="flex justify-between items-start">
+                        <CardTitle className="text-lg">{examSet.name}</CardTitle>
+                        <Badge className={`text-xs ${colors.badge}`}>
+                          {examSet.difficulty}
+                        </Badge>
+                      </div>
+                      <div className="text-sm text-muted-foreground">
+                        {examSet.description}
+                      </div>
+                    </CardHeader>
+                    <CardContent className="pt-0">
+                      <div className="space-y-2 mb-4">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Questions:</span>
+                          <span className="font-medium">{examSet.questions}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Duration:</span>
+                          <span className="font-medium">{examSet.duration} min</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Attempts:</span>
+                          <span className="font-medium">{examSet.attempts}</span>
+                        </div>
+                      </div>
+                      <Button className={`w-full ${colors.button} text-white`}>
+                        ▶ Start Practice
+                      </Button>
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
           </div>
         )}
 
-        {/* Hard Papers */}
-        {groupedPapers.Hard.length > 0 && (
+        {/* Practice Sets - Hard */}
+        {groupedSets.Hard.length > 0 && (
           <div className="mb-8">
-            <h2 className="text-xl font-semibold mb-4 text-red-600">
-              Hard ({groupedPapers.Hard.length})
+            <h2 className={`text-xl font-semibold mb-4 ${getDifficultyColorForSet("hard").header}`}>
+              Hard Level ({groupedSets.Hard.length} sets)
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {groupedPapers.Hard.map((paper, index) => (
-                <div
-                  key={index}
-                  className="border border-red-500 rounded-lg p-4 flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex justify-between items-center mb-2">
-                      <h3 className="text-lg font-semibold">{paper.title}</h3>
-                      <span className="text-xs font-bold px-2 py-1 rounded-full bg-red-100 text-red-700">
-                        {paper.difficulty}
-                      </span>
-                    </div>
-                    <p className="text-sm text-gray-700">Questions: {paper.questions}</p>
-                    <p className="text-sm text-gray-700">Duration: {paper.duration}</p>
-                    <p className="text-sm text-gray-700">Attempts: {paper.attempts}</p>
-                  </div>
-                  <button className="mt-4 bg-red-600 hover:bg-red-700 text-white py-2 rounded-full text-sm font-medium transition duration-200">
-                    ▶ Start Exam
-                  </button>
-                </div>
-              ))}
+              {groupedSets.Hard.map((examSet) => {
+                const colors = getDifficultyColorForSet(examSet.difficulty);
+                return (
+                  <Card key={examSet._id} className={`${colors.border} ${colors.bg} hover:shadow-lg transition-all duration-300`}>
+                    <CardHeader className="pb-3">
+                      <div className="flex justify-between items-start">
+                        <CardTitle className="text-lg">{examSet.name}</CardTitle>
+                        <Badge className={`text-xs ${colors.badge}`}>
+                          {examSet.difficulty}
+                        </Badge>
+                      </div>
+                      <div className="text-sm text-muted-foreground">
+                        {examSet.description}
+                      </div>
+                    </CardHeader>
+                    <CardContent className="pt-0">
+                      <div className="space-y-2 mb-4">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Questions:</span>
+                          <span className="font-medium">{examSet.questions}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Duration:</span>
+                          <span className="font-medium">{examSet.duration} min</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Attempts:</span>
+                          <span className="font-medium">{examSet.attempts}</span>
+                        </div>
+                      </div>
+                      <Button className={`w-full ${colors.button} text-white`}>
+                        ▶ Start Practice
+                      </Button>
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
           </div>
+        )}
+
+        {/* Related Exams */}
+        {exam.relatedExams && exam.relatedExams.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <TrendingUp className="h-5 w-5" />
+                Related Exams
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {exam.relatedExams.map((relatedExam, index) => (
+                  <div key={index} className="p-3 border rounded-lg hover:bg-secondary/30 transition-colors">
+                    <div className="font-medium text-sm">{relatedExam.name}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {relatedExam.totalQuestions || "N/A"} questions • {relatedExam.durationMinutes} min
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
         )}
       </div>
 
