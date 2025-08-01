@@ -22,7 +22,7 @@ const CategoriesCard = () => {
   } = useCategories();
 
   const handleExams = (id: string) => {
-    navigate(`/exams?categoryId=${id}`);
+    navigate(`/exams/${id}`);
   };
 
   return (

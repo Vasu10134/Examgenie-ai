@@ -2,7 +2,7 @@ import { useSearchParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 
 import { categories } from "../data/categories";
-import { exams } from "../data/exams";
+import { exams } from "../data/examsInfo";
 import Layout from "@/components/Layout";
 import ExamCard from "@/components/ExamCard";
 import SearchBar from "@/components/SearchBar";
