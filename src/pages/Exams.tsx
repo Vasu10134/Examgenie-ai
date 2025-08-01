@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
-import SearchBar from "@/components/SearchBar";
 import InfiniteScrollWrapper from "@/components/InfiniteScroll";
+import { Button } from "@/components/ui/button";
 
 const allPapers = [
   { title: "Basic Concepts", difficulty: "Easy", questions: 15, duration: "30 mins", attempts: 3, color: "green" },
@@ -18,7 +19,8 @@ const allPapers = [
 ];
 
 const Exams = () => {
-  const [searchQuery, setSearchQuery] = useState("");
+  const navigate = useNavigate();
+  const [searchQuery] = useState(""); // reserved for future use
   const [difficultyFilter, setDifficultyFilter] = useState<"All" | "Easy" | "Medium" | "Hard">("All");
   const [visibleCount, setVisibleCount] = useState(6);
 
@@ -34,7 +36,6 @@ const Exams = () => {
     }, 500);
   };
 
-  // ✅ Delay count reset to avoid flicker
   useEffect(() => {
     const timeout = setTimeout(() => {
       setVisibleCount(6);
@@ -47,27 +48,25 @@ const Exams = () => {
       <Navigation />
 
       <div className="max-w-6xl mx-auto px-4 pt-24 pb-16 flex-grow">
-        {/* Title + Search */}
-        <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-blue-600 mb-2">Advanced Mathematics Certification</h1>
-            <p className="text-gray-700">
-              Comprehensive mathematics exam covering algebra, calculus, and statistics
-            </p>
-          </div>
-          <div className="w-full md:w-72">
-            <SearchBar
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder="Search papers..."
-              onSubmit={() => {
-                console.log("Searching:", searchQuery);
-              }}
-            />
-          </div>
+        {/* 🔙 Back + Title */}
+        <div className="mb-8">
+          <Button
+            variant="outline"
+            className="mb-6 border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white"
+            onClick={() => navigate("/categories")}
+          >
+            ← Back to Exam Cards
+          </Button>
+
+          <h1 className="text-3xl font-bold text-blue-600 mb-2">
+            Advanced Mathematics Certification
+          </h1>
+          <p className="text-gray-700">
+            Comprehensive mathematics exam covering algebra, calculus, and statistics
+          </p>
         </div>
 
-        {/* Stats */}
+        {/* 📊 Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
           <div className="border border-blue-500 rounded-lg p-4 text-center">
             <p className="text-sm text-gray-500">Total Questions</p>
@@ -83,7 +82,7 @@ const Exams = () => {
           </div>
         </div>
 
-        {/* Instructions */}
+        {/* 📘 Instructions */}
         <div className="bg-white border border-gray-300 rounded-lg p-6 mb-10">
           <h2 className="text-xl font-semibold text-black mb-4">Instructions</h2>
           <ul className="list-disc ml-5 space-y-2 text-gray-700">
@@ -95,7 +94,7 @@ const Exams = () => {
           </ul>
         </div>
 
-        {/* Available Papers Heading + Filter Buttons */}
+        {/* 🎛️ Filters */}
         <div className="flex flex-wrap justify-between items-center mb-4">
           <h2 className="text-xl font-semibold">Available Papers</h2>
           <div className="flex gap-2 mt-2 sm:mt-0">
@@ -116,7 +115,7 @@ const Exams = () => {
           </div>
         </div>
 
-        {/* Papers Grid with Infinite Scroll */}
+        {/* 📜 Infinite Scroll Cards */}
         <InfiniteScrollWrapper
           onLoadMore={loadMore}
           hasMore={visiblePapers.length < filteredPapers.length}

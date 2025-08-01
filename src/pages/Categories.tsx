@@ -31,25 +31,26 @@ const CategoriesCard = () => {
       <Navigation />
 
       {/* 🎯 Hero Banner */}
-      <section className="bg-gradient-to-r from-[#6D5DFB] to-[#A160FB] text-white py-20 px-4 text-center">
+      <section className="bg-gradient-to-r from-[#6D5DFB] to-[#A160FB] text-white pt-24 pb-12 px-4 text-center">
+        {/* ↑ pt-24 pushes content down below Navbar */}
         <div className="max-w-3xl mx-auto">
-          <div className="flex justify-center items-center gap-2 mb-4">
-            <BookOpenIcon className="w-8 h-8 text-white" />
+          <div className="flex justify-center items-center gap-2 mb-3">
             <h1 className="text-4xl md:text-5xl font-bold">Explore Categories</h1>
           </div>
-          <p className="text-lg md:text-xl text-white/90 font-medium leading-relaxed mb-6">
+          <p className="text-lg md:text-xl text-white/90 font-medium leading-relaxed">
             Choose from our wide range of exam categories and start your preparation journey.
           </p>
-
-          <div className="max-w-md mx-auto">
-            <SearchBar
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder="Search category..."
-            />
-          </div>
         </div>
       </section>
+
+      {/* 🔍 Search Bar - now clearly outside the gradient */}
+      <div className="max-w-md mx-auto mt-6 mb-4 w-full px-4">
+        <SearchBar
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder="Search category..."
+        />
+      </div>
 
       {/* 📚 Category Cards with Infinite Scroll */}
       <InfiniteScrollWrapper
