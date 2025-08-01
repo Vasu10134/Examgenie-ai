@@ -11,10 +11,10 @@ import TestInterface from "./pages/TestInterface";
 import Analytics from "./pages/Analytics";
 import FeaturesPage from "./pages/Features";
 import PricingPage from "./pages/Pricing";
-import Categories from "./pages/CategoriesPage";
 import Exam from "./pages/Exam";
 import NotFound from "./pages/NotFound";
 import ExamCard from "./pages/ExamDetails";
+import Exams from "./pages/Exams";
 
 const queryClient = new QueryClient();
 
@@ -32,7 +32,7 @@ const App = () => (
           <Route path="/features" element={<FeaturesPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/categories" element={<Test />} />
-          <Route path="/exams" element={<Exam />} />
+          <Route path="/exams" element={<Exams />} />
           <Route path="/ExamCard" element={<ExamCard />} />
            <Route path="/exam-details/:examId" element={<ExamCard />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
