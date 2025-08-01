@@ -1,0 +1,20 @@
+[
+    {
+        "_id": "9bf570d9-cef6-449d-894d-c6807da289a6",
+        "name": "Banking",
+        "description": "The Banking sector in India offers numerous job opportunities through competitive exams conducted by various organizations like SBI, IBPS, RBI, and others. These exams are designed to recruit personnel for different positions like Probationary Officers (PO), Clerks, Specialist Officers, and other roles.",
+        "totalCategory": 4,
+        "category": [
+            "9c82f8d8-7cc1-4564-9f19-78f87872e68e",
+            "5538c2d3-34c8-4269-9ce8-fafbaae43879",
+            "6a63dd80-7d04-4ff2-bcf1-f75a571c3657",
+            "782b0c42-6f9c-48a6-9d45-747c5450fff1"
+        ],
+        "createdAt": {
+            "$date": "2025-08-01T11:57:31.171Z"
+        },
+        "updatedAt": {
+            "$date": "2025-08-01T11:57:31.171Z"
+        }
+    }
+]
