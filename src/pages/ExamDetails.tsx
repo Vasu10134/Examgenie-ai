@@ -2,8 +2,6 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
-import SearchBar from "@/components/SearchBar";
-import InfiniteScrollWrapper from "@/components/InfiniteScroll";
 
 const allPapers = [
   {
@@ -91,19 +89,18 @@ const allPapers = [
 const ExamDetails = () => {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
-  const [visibleCount, setVisibleCount] = useState(6);
 
   const filteredPapers = allPapers.filter((paper) =>
     paper.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const visiblePapers = filteredPapers.slice(0, visibleCount);
-
-  const loadMore = () => {
-    setTimeout(() => {
-      setVisibleCount((prev) => prev + 6);
-    }, 500); // Simulated delay for UX
+  // Group papers by difficulty
+  const groupedPapers = {
+    Easy: filteredPapers.filter(paper => paper.difficulty === "Easy"),
+    Medium: filteredPapers.filter(paper => paper.difficulty === "Medium"),
+    Hard: filteredPapers.filter(paper => paper.difficulty === "Hard")
   };
+
 
   return (
     <div className="bg-white text-black min-h-screen flex flex-col">
@@ -184,44 +181,101 @@ const ExamDetails = () => {
           </ul>
         </div>
 
-        {/* Available Papers Grid */}
-        <h2 className="text-xl font-semibold mb-4">Available Papers</h2>
-
-        <InfiniteScrollWrapper
-          onLoadMore={loadMore}
-          hasMore={visiblePapers.length < filteredPapers.length} isLoading={false} >
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {visiblePapers.map((paper, index) => (
-              <div
-                key={index}
-                className="border border-blue-600 rounded-lg p-4 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex justify-between items-center mb-2">
-                    <h3 className="text-lg font-semibold">{paper.title}</h3>
-                    <span
-                      className={`text-xs font-bold px-2 py-1 rounded-full ${
-                        paper.color === "green"
-                          ? "bg-green-100 text-green-700"
-                          : paper.color === "yellow"
-                          ? "bg-yellow-100 text-yellow-700"
-                          : "bg-red-100 text-red-700"
-                      }`}
-                    >
-                      {paper.difficulty}
-                    </span>
+        {/* Easy Papers */}
+        {groupedPapers.Easy.length > 0 && (
+          <div className="mb-8">
+            <h2 className="text-xl font-semibold mb-4 text-green-600">
+              Easy ({groupedPapers.Easy.length})
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {groupedPapers.Easy.map((paper, index) => (
+                <div
+                  key={index}
+                  className="border border-green-500 rounded-lg p-4 flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex justify-between items-center mb-2">
+                      <h3 className="text-lg font-semibold">{paper.title}</h3>
+                      <span className="text-xs font-bold px-2 py-1 rounded-full bg-green-100 text-green-700">
+                        {paper.difficulty}
+                      </span>
+                    </div>
+                    <p className="text-sm text-gray-700">Questions: {paper.questions}</p>
+                    <p className="text-sm text-gray-700">Duration: {paper.duration}</p>
+                    <p className="text-sm text-gray-700">Attempts: {paper.attempts}</p>
                   </div>
-                  <p className="text-sm text-gray-700">Questions: {paper.questions}</p>
-                  <p className="text-sm text-gray-700">Duration: {paper.duration}</p>
-                  <p className="text-sm text-gray-700">Attempts: {paper.attempts}</p>
+                  <button className="mt-4 bg-green-600 hover:bg-green-700 text-white py-2 rounded-full text-sm font-medium transition duration-200">
+                    ▶ Start Exam
+                  </button>
                 </div>
-                <button className="mt-4 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-full text-sm font-medium transition duration-200">
-                  ▶ Start Exam
-                </button>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </InfiniteScrollWrapper>
+        )}
+
+        {/* Medium Papers */}
+        {groupedPapers.Medium.length > 0 && (
+          <div className="mb-8">
+            <h2 className="text-xl font-semibold mb-4 text-yellow-600">
+              Medium ({groupedPapers.Medium.length})
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {groupedPapers.Medium.map((paper, index) => (
+                <div
+                  key={index}
+                  className="border border-yellow-500 rounded-lg p-4 flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex justify-between items-center mb-2">
+                      <h3 className="text-lg font-semibold">{paper.title}</h3>
+                      <span className="text-xs font-bold px-2 py-1 rounded-full bg-yellow-100 text-yellow-700">
+                        {paper.difficulty}
+                      </span>
+                    </div>
+                    <p className="text-sm text-gray-700">Questions: {paper.questions}</p>
+                    <p className="text-sm text-gray-700">Duration: {paper.duration}</p>
+                    <p className="text-sm text-gray-700">Attempts: {paper.attempts}</p>
+                  </div>
+                  <button className="mt-4 bg-yellow-600 hover:bg-yellow-700 text-white py-2 rounded-full text-sm font-medium transition duration-200">
+                    ▶ Start Exam
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Hard Papers */}
+        {groupedPapers.Hard.length > 0 && (
+          <div className="mb-8">
+            <h2 className="text-xl font-semibold mb-4 text-red-600">
+              Hard ({groupedPapers.Hard.length})
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {groupedPapers.Hard.map((paper, index) => (
+                <div
+                  key={index}
+                  className="border border-red-500 rounded-lg p-4 flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex justify-between items-center mb-2">
+                      <h3 className="text-lg font-semibold">{paper.title}</h3>
+                      <span className="text-xs font-bold px-2 py-1 rounded-full bg-red-100 text-red-700">
+                        {paper.difficulty}
+                      </span>
+                    </div>
+                    <p className="text-sm text-gray-700">Questions: {paper.questions}</p>
+                    <p className="text-sm text-gray-700">Duration: {paper.duration}</p>
+                    <p className="text-sm text-gray-700">Attempts: {paper.attempts}</p>
+                  </div>
+                  <button className="mt-4 bg-red-600 hover:bg-red-700 text-white py-2 rounded-full text-sm font-medium transition duration-200">
+                    ▶ Start Exam
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       <Footer />
