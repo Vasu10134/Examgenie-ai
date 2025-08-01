@@ -100,11 +100,11 @@ const ExamDetails = () => {
           </div>
 
           {/* 🔻 Bottom Section */}
-          <div className="grid md:grid-cols-2 gap-6 my-6">
+          <div className="grid md:grid-cols-3 gap-6 my-6">
             {/* ⚡ Quick Facts */}
             <div className="bg-white border border-blue-600 rounded-lg p-6">
               <h2 className="text-lg font-semibold mb-4 text-blue-700">⚡ Quick Facts</h2>
-              <ul className="text-sm text-black list-none space-y-2">
+              <ul className="text-sm space-y-2">
                 <li className="flex justify-between">
                   <span className="font-medium">Category:</span>
                   <span>{exam.category}</span>
@@ -125,22 +125,19 @@ const ExamDetails = () => {
             </div>
 
             {/* 📚 Related Exams */}
-            <div className="bg-white border border-blue-600 rounded-lg p-6">
+            <div className="bg-white border border-blue-600 rounded-lg p-6 col-span-2">
               <h2 className="text-lg font-semibold mb-4 text-blue-700">📚 Related Exams</h2>
               {relatedExams.length > 0 ? (
-                <div className="space-y-4">
+                <ul className="text-sm space-y-2">
                   {relatedExams.map((rel) => (
-                    <div
-                      key={rel._id}
-                      className="border border-blue-600 rounded-md p-4"
-                    >
-                      <p className="text-sm font-semibold text-black">{rel.name}</p>
-                      <p className="text-xs text-gray-700 mt-1">
-                        {rel.totalQuestions} questions • {rel.durationMinutes} mins
-                      </p>
-                    </div>
+                    <li key={rel._id} className="flex justify-between">
+                      <span className="font-medium">{rel.name}</span>
+                      <span className="text-gray-700 text-sm">
+                        {rel.totalQuestions} Qs • {rel.durationMinutes} mins
+                      </span>
+                    </li>
                   ))}
-                </div>
+                </ul>
               ) : (
                 <p className="text-sm text-gray-600">No related exams found.</p>
               )}
