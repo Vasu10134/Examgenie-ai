@@ -23,7 +23,7 @@ const Navigation = () => {
   // ✅ Google Login handler
   const login = useGoogleLogin({
     onSuccess: (tokenResponse) => {
-      fetch("http://localhost:5001/auth/google", {
+      fetch("https://examgenie-backend.onrender.com/auth/google", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -41,7 +41,7 @@ const Navigation = () => {
 
   // ✅ Logout handler
   const logout = () => {
-    fetch("http://localhost:5001/auth/logout", {
+    fetch("https://examgenie-backend.onrender.com/auth/logout", {
       method: "POST",
       credentials: "include",
     })
