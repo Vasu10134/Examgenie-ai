@@ -1,5 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import { BookOpenIcon } from "@heroicons/react/24/solid"; // 📘 Icon
 import { Button } from "@/components/ui/button";
 import CategoryCard from "../components/CategoryCard";
 import InfiniteScrollWrapper from "@/components/InfiniteScroll";
@@ -29,27 +30,34 @@ const CategoriesCard = () => {
       {/* 🧭 Navbar */}
       <Navigation />
 
-      {/* === Explore Categories Heading + Search === */}
-      <section className="text-center pt-28 pb-12 px-4 bg-white">
-        <h2 className="text-4xl font-extrabold mb-2 text-blue-700">Explore Categories</h2>
-        <p className="text-sm text-gray-600 mb-6 max-w-xl mx-auto">
-          Choose from our wide range of exam categories and start your preparation journey
-        </p>
+      {/* 🎯 Hero Banner */}
+      <section className="bg-gradient-to-r from-[#6D5DFB] to-[#A160FB] text-white py-20 px-4 text-center">
+        <div className="max-w-3xl mx-auto">
+          <div className="flex justify-center items-center gap-2 mb-4">
+            <BookOpenIcon className="w-8 h-8 text-white" />
+            <h1 className="text-4xl md:text-5xl font-bold">Explore Categories</h1>
+          </div>
+          <p className="text-lg md:text-xl text-white/90 font-medium leading-relaxed mb-6">
+            Choose from our wide range of exam categories and start your preparation journey.
+          </p>
 
-        <SearchBar
-          value={searchQuery}
-          onChange={setSearchQuery}
-          placeholder="Search category..."
-        />
+          <div className="max-w-md mx-auto">
+            <SearchBar
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Search category..."
+            />
+          </div>
+        </div>
       </section>
 
-      {/* === Categories Cards with Infinite Scroll === */}
+      {/* 📚 Category Cards with Infinite Scroll */}
       <InfiniteScrollWrapper
         isLoading={isLoading}
         hasMore={hasMore}
         onLoadMore={loadMore}
       >
-        <section className="max-w-6xl mx-auto px-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 pb-12">
+        <section className="max-w-6xl mx-auto px-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 py-12">
           {filteredCategories.map((category) => (
             <div
               key={category._id}

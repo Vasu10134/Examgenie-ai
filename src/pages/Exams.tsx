@@ -1,109 +1,46 @@
-// src/pages/Exams.tsx
-
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import SearchBar from "@/components/SearchBar";
 import InfiniteScrollWrapper from "@/components/InfiniteScroll";
 
 const allPapers = [
-  {
-    title: "Basic Concepts",
-    difficulty: "Easy",
-    questions: 15,
-    duration: "30 mins",
-    attempts: 3,
-    color: "green",
-  },
-  {
-    title: "Intermediate Problems",
-    difficulty: "Medium",
-    questions: 20,
-    duration: "45 mins",
-    attempts: 2,
-    color: "yellow",
-  },
-  {
-    title: "Advanced Applications",
-    difficulty: "Hard",
-    questions: 15,
-    duration: "45 mins",
-    attempts: 1,
-    color: "red",
-  },
-  {
-    title: "Mock Test 1",
-    difficulty: "Medium",
-    questions: 25,
-    duration: "60 mins",
-    attempts: 2,
-    color: "yellow",
-  },
-  {
-    title: "Final Assessment",
-    difficulty: "Hard",
-    questions: 30,
-    duration: "90 mins",
-    attempts: 1,
-    color: "red",
-  },
-  {
-    title: "Practice Set",
-    difficulty: "Easy",
-    questions: 10,
-    duration: "20 mins",
-    attempts: 5,
-    color: "green",
-  },
-  {
-    title: "Special Set A",
-    difficulty: "Medium",
-    questions: 22,
-    duration: "50 mins",
-    attempts: 2,
-    color: "yellow",
-  },
-  {
-    title: "Challenger Quiz",
-    difficulty: "Hard",
-    questions: 28,
-    duration: "80 mins",
-    attempts: 1,
-    color: "red",
-  },
-  {
-    title: "Concept Drill",
-    difficulty: "Easy",
-    questions: 12,
-    duration: "25 mins",
-    attempts: 4,
-    color: "green",
-  },
-  {
-    title: "Maths Mega Test",
-    difficulty: "Hard",
-    questions: 40,
-    duration: "120 mins",
-    attempts: 1,
-    color: "red",
-  },
+  { title: "Basic Concepts", difficulty: "Easy", questions: 15, duration: "30 mins", attempts: 3, color: "green" },
+  { title: "Intermediate Problems", difficulty: "Medium", questions: 20, duration: "45 mins", attempts: 2, color: "yellow" },
+  { title: "Advanced Applications", difficulty: "Hard", questions: 15, duration: "45 mins", attempts: 1, color: "red" },
+  { title: "Mock Test 1", difficulty: "Medium", questions: 25, duration: "60 mins", attempts: 2, color: "yellow" },
+  { title: "Final Assessment", difficulty: "Hard", questions: 30, duration: "90 mins", attempts: 1, color: "red" },
+  { title: "Practice Set", difficulty: "Easy", questions: 10, duration: "20 mins", attempts: 5, color: "green" },
+  { title: "Special Set A", difficulty: "Medium", questions: 22, duration: "50 mins", attempts: 2, color: "yellow" },
+  { title: "Challenger Quiz", difficulty: "Hard", questions: 28, duration: "80 mins", attempts: 1, color: "red" },
+  { title: "Concept Drill", difficulty: "Easy", questions: 12, duration: "25 mins", attempts: 4, color: "green" },
+  { title: "Maths Mega Test", difficulty: "Hard", questions: 40, duration: "120 mins", attempts: 1, color: "red" },
 ];
 
 const Exams = () => {
   const [searchQuery, setSearchQuery] = useState("");
+  const [difficultyFilter, setDifficultyFilter] = useState<"All" | "Easy" | "Medium" | "Hard">("All");
   const [visibleCount, setVisibleCount] = useState(6);
 
-  const filteredPapers = allPapers.filter((paper) =>
-    paper.title.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredPapers = allPapers
+    .filter((paper) => (difficultyFilter === "All" ? true : paper.difficulty === difficultyFilter))
+    .filter((paper) => paper.title.toLowerCase().includes(searchQuery.toLowerCase()));
 
   const visiblePapers = filteredPapers.slice(0, visibleCount);
 
   const loadMore = () => {
     setTimeout(() => {
       setVisibleCount((prev) => prev + 6);
-    }, 500); // Simulated delay for UX
+    }, 500);
   };
+
+  // ✅ Delay count reset to avoid flicker
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      setVisibleCount(6);
+    }, 0);
+    return () => clearTimeout(timeout);
+  }, [searchQuery, difficultyFilter]);
 
   return (
     <div className="bg-white text-black min-h-screen flex flex-col">
@@ -113,9 +50,7 @@ const Exams = () => {
         {/* Title + Search */}
         <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-blue-600 mb-2">
-              Advanced Mathematics Certification
-            </h1>
+            <h1 className="text-3xl font-bold text-blue-600 mb-2">Advanced Mathematics Certification</h1>
             <p className="text-gray-700">
               Comprehensive mathematics exam covering algebra, calculus, and statistics
             </p>
@@ -132,7 +67,7 @@ const Exams = () => {
           </div>
         </div>
 
-        {/* Grid: Questions, Duration, Papers */}
+        {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
           <div className="border border-blue-500 rounded-lg p-4 text-center">
             <p className="text-sm text-gray-500">Total Questions</p>
@@ -160,12 +95,33 @@ const Exams = () => {
           </ul>
         </div>
 
-        {/* Available Papers Grid */}
-        <h2 className="text-xl font-semibold mb-4">Available Papers</h2>
+        {/* Available Papers Heading + Filter Buttons */}
+        <div className="flex flex-wrap justify-between items-center mb-4">
+          <h2 className="text-xl font-semibold">Available Papers</h2>
+          <div className="flex gap-2 mt-2 sm:mt-0">
+            {["All", "Easy", "Medium", "Hard"].map((level) => {
+              const isActive = difficultyFilter === level;
+              return (
+                <button
+                  key={level}
+                  onClick={() => setDifficultyFilter(level as any)}
+                  className={`px-4 py-1 rounded-full border text-sm font-medium transition-colors duration-200 
+                    border-gray-300
+                    ${isActive ? "bg-blue-600 text-white" : "bg-white text-gray-700 hover:bg-gray-100"}`}
+                >
+                  {level}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
+        {/* Papers Grid with Infinite Scroll */}
         <InfiniteScrollWrapper
           onLoadMore={loadMore}
-          hasMore={visiblePapers.length < filteredPapers.length} isLoading={false} >
+          hasMore={visiblePapers.length < filteredPapers.length}
+          isLoading={false}
+        >
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {visiblePapers.map((paper, index) => (
               <div
