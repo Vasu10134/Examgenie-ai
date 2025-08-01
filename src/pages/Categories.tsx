@@ -89,7 +89,10 @@ const CategoriesCard = () => {
       >
         <section className="max-w-6xl mx-auto px-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 pb-12">
           {filteredCategories.map((category) => (
-            <div key={category._id} className="h-full">
+            <div
+              key={category._id}
+              className="h-full border border-blue-500 rounded-lg p-1"
+            >
               <CategoryCard category={category} handleExams={handleExams} />
             </div>
           ))}
