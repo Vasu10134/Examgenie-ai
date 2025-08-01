@@ -17,6 +17,7 @@ const Navigation = () => {
     { label: "Features", href: "/features" },
     { label: "Pricing", href: "/pricing" },
     { label: "Categories", href: "/categories" },
+    { label: "Exams", href: "/Exams"},
   ];
 
   // ✅ Google Login handler

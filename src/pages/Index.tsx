@@ -1,9 +1,9 @@
 import Navigation from "@/components/Navigation";
-import Hero from "@/components/Hero";
+import Hero from "@/components/Home";
 import TestCategories from "@/components/TestCategories";
 import Features from "@/components/Features";
 import Pricing from "@/components/Pricing";
-import Categories from "@/pages/Test";
+import Exam from "@/components/Exam";
 import Footer from "@/components/Footer";
 
 const Index = () => {
@@ -14,7 +14,7 @@ const Index = () => {
       <TestCategories />
       <Features />
       <Pricing />
-      <Categories />
+      <Exam />
       <Footer />
     </div>
   );

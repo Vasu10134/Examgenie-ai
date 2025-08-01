@@ -1,10 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
-import {
-  Sparkles
-} from "lucide-react";
-import CategoryCard from "./categoryCard";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Sparkles } from "lucide-react";
+import CategoryCard from "./CategoryCard";
 import { categories } from "../data/categories";
 
 const TestCategories = () => {
