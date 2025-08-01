@@ -14,7 +14,6 @@ interface Exam {
   description: string;
   durationMinutes: number;
   totalQuestions: number;
-  // Add other fields as needed
 }
 
 interface Props {
@@ -24,7 +23,11 @@ interface Props {
 
 const ExamCard: React.FC<Props> = ({ exam, onStart }) => {
   return (
-    <Card className="h-full flex flex-col justify-between group hover:shadow-elevated transition-all duration-300 hover:-translate-y-1 border-border/50 bg-card/80 backdrop-blur-sm">
+    <Card
+      className="h-full flex flex-col justify-between group hover:shadow-elevated 
+                 transition-all duration-300 hover:-translate-y-1 
+                 border border-blue-500 bg-card/80 backdrop-blur-sm"
+    >
       <CardHeader className="pb-4">
         <CardTitle className="text-lg sm:text-xl font-bold text-foreground line-clamp-2">
           {exam.name}

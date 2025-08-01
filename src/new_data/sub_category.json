@@ -1,0 +1,73 @@
+[
+    {
+        "_id": "ba9ce55e-76e1-41fd-8f14-64c290afe0f2",
+        "category_id" : "9c82f8d8-7cc1-4564-9f19-78f87872e68e",
+        "name": "SBI PO",
+        "description": "Recruitment for Probationary Officers in SBI.",
+        "totalExams": 1,
+        "exams": [
+            "SBI PO"
+        ]
+    },
+    {
+        "_id": "be05b61d-7eba-443c-acb7-7525d35c78d8",
+        "category_id" : "9c82f8d8-7cc1-4564-9f19-78f87872e68e",
+        "name": "SBI Clerk",
+        "description": "Recruitment for Junior Associates (Clerk) in SBI.",
+        "totalExams": 1,
+        "exams": [
+            "SBI Clerk"
+        ]
+    },
+    {
+        "_id": "02b0b644-3af4-46a7-a6ff-57eee12c8fc1",
+        "category_id" : "9c82f8d8-7cc1-4564-9f19-78f87872e68e",
+        "name": "SBI SO",
+        "description": "Recruitment for Specialist Officers in SBI.",
+        "totalExams": 1,
+        "exams": [
+            "SBI SO"
+        ]
+    },
+    {
+        "_id": "c4e5f35d-198e-493c-a32a-0063b89bbb92",
+        "category_id": "5538c2d3-34c8-4269-9ce8-fafbaae43879",
+        "name": "IBPS PO",
+        "description": "Recruitment for Probationary Officers in participating banks.",
+        "totalExams": 1,
+        "exams": [
+            "IBPS PO/MT"
+        ]
+    },
+    {
+        "_id": "eab3d6cf-feff-45d3-a220-270de587c996",
+        "category_id": "5538c2d3-34c8-4269-9ce8-fafbaae43879",
+        "name": "IBPS Clerk",
+        "description": "Recruitment for Clerical cadre in participating banks.",
+        "totalExams": 1,
+        "exams": [
+            "IBPS Clerk"
+        ]
+    },
+    {
+        "_id": "d66fc7d6-697b-4335-ac04-8b7c1f3b8d68",
+        "category_id": "5538c2d3-34c8-4269-9ce8-fafbaae43879",
+        "name": "IBPS RRB",
+        "description": "Recruitment for various posts in Regional Rural Banks (RRBs).",
+        "totalExams": 2,
+        "exams": [
+            "IBPS RRB PO",
+            "IBPS RRB Clerk"
+        ]
+    },
+    {
+        "_id": "0a468cf8-52f7-431f-a11d-a57825d6d3a2",
+        "category_id": "5538c2d3-34c8-4269-9ce8-fafbaae43879",
+        "name": "IBPS SO",
+        "description": "Recruitment for Specialist Officers in participating banks.",
+        "totalExams": 1,
+        "exams": [
+            "IBPS SO"
+        ]
+    }
+]
