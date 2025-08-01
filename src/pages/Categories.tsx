@@ -1,6 +1,4 @@
-import React from "react";
 import { useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
 import CategoryCard from "../components/CategoryCard";
 import InfiniteScrollWrapper from "@/components/InfiniteScroll";
 import SearchBar from "@/components/SearchBar";
