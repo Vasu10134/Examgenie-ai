@@ -1,19 +1,60 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { categories as allCategories } from "../data/categories";
+import { fetchDepartments, Department } from "../utils/api";
 
 const PAGE_SIZE = 9;
+
+interface Category {
+  _id: string;
+  name: string;
+  description: string;
+  totalExams?: number;
+  totalCategory?: number;
+  exams?: string[];
+  category?: string[];
+  icon?: string;
+}
 
 export const useCategories = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
-  const [hasMore, setHasMore] = useState(allCategories.length > PAGE_SIZE);
-
-  const [visibleCategories, setVisibleCategories] = useState(
-    allCategories.slice(0, PAGE_SIZE)
-  );
+  const [allCategories, setAllCategories] = useState<Category[]>([]);
+  const [visibleCategories, setVisibleCategories] = useState<Category[]>([]);
+  const [hasMore, setHasMore] = useState(false);
 
   const observer = useRef<IntersectionObserver | null>(null);
+
+  useEffect(() => {
+    const loadDepartments = async () => {
+      try {
+        setIsLoading(true);
+        const departments = await fetchDepartments();
+        
+        const transformedCategories: Category[] = departments.map((dept: Department) => ({
+          _id: dept._id,
+          name: dept.name,
+          description: dept.description,
+          totalExams: dept.totalCategory,
+          totalCategory: dept.totalCategory,
+          category: dept.category,
+          icon: "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='currentColor' viewBox='0 0 24 24'><path d='M12 2a10 10 0 1 0 10 10A10.011 10.011 0 0 0 12 2zm1 15h-2v-4H7v-2h4V7h2v4h4v2h-4z'/></svg>"
+        }));
+        
+        setAllCategories(transformedCategories);
+        setVisibleCategories(transformedCategories.slice(0, PAGE_SIZE));
+        setHasMore(transformedCategories.length > PAGE_SIZE);
+      } catch (error) {
+        console.error('Failed to load departments:', error);
+        setAllCategories([]);
+        setVisibleCategories([]);
+        setHasMore(false);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadDepartments();
+  }, []);
 
   const loadMore = () => {
     setIsLoading(true);

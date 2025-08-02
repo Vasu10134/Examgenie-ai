@@ -1,7 +1,4 @@
-import React from "react";
 import { useNavigate } from "react-router-dom";
-import { BookOpenIcon } from "@heroicons/react/24/solid"; // 📘 Icon
-import { Button } from "@/components/ui/button";
 import CategoryCard from "../components/CategoryCard";
 import InfiniteScrollWrapper from "@/components/InfiniteScroll";
 import SearchBar from "@/components/SearchBar";
@@ -58,7 +55,7 @@ const CategoriesCard = () => {
         hasMore={hasMore}
         onLoadMore={loadMore}
       >
-        <section className="max-w-6xl mx-auto px-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 pt-3 pb-10">
+        <section className="max-w-6xl mx-auto px-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 py-12">
           {filteredCategories.map((category) => (
             <div
               key={category._id}
