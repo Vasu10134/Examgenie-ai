@@ -12,10 +12,12 @@ const AllExams = () => {
 
   const filteredExams = useMemo(() => {
     return mockExams.filter((exam) => {
-      const matchesSearch = exam.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      const matchesSearch =
+        exam.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         exam.description.toLowerCase().includes(searchQuery.toLowerCase());
 
-      const matchesCategory = selectedCategories.length === 0 ||
+      const matchesCategory =
+        selectedCategories.length === 0 ||
         selectedCategories.includes(exam.category);
 
       return matchesSearch && matchesCategory;
@@ -23,10 +25,8 @@ const AllExams = () => {
   }, [searchQuery, selectedCategories]);
 
   const handleCategoryChange = (categoryId: string, checked: boolean) => {
-    setSelectedCategories(prev =>
-      checked
-        ? [...prev, categoryId]
-        : prev.filter(id => id !== categoryId)
+    setSelectedCategories((prev) =>
+      checked ? [...prev, categoryId] : prev.filter((id) => id !== categoryId)
     );
   };
 
@@ -37,6 +37,7 @@ const AllExams = () => {
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
+
       {/* Header */}
       <div className="bg-gradient-hero shadow-elegant py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -64,9 +65,10 @@ const AllExams = () => {
           />
         </div>
 
-        <div className="flex gap-8">
-          {/* Left Sidebar - Filters */}
-          <div className="w-80 flex-shrink-0">
+        {/* Layout Fix: flex-col on mobile */}
+        <div className="flex flex-col md:flex-row gap-8">
+          {/* Sidebar */}
+          <div className="w-full md:w-80">
             <CategoryFilter
               categories={mockCategories}
               selectedCategories={selectedCategories}
@@ -74,14 +76,14 @@ const AllExams = () => {
             />
           </div>
 
-          {/* Right Content - Exam Grid */}
+          {/* Exam Grid */}
           <div className="flex-1">
             <div className="mb-6">
               <h2 className="text-2xl font-semibold text-foreground mb-2">
                 Available Exams
               </h2>
               <p className="text-muted-foreground">
-                {filteredExams.length} exam{filteredExams.length !== 1 ? 's' : ''} found
+                {filteredExams.length} exam{filteredExams.length !== 1 ? "s" : ""} found
               </p>
             </div>
 
@@ -94,7 +96,9 @@ const AllExams = () => {
             {filteredExams.length === 0 && (
               <div className="text-center py-12">
                 <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-foreground mb-2">No exams found</h3>
+                <h3 className="text-lg font-medium text-foreground mb-2">
+                  No exams found
+                </h3>
                 <p className="text-muted-foreground">
                   Try adjusting your search criteria or filters.
                 </p>
