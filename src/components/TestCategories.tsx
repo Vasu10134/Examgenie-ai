@@ -1,16 +1,40 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Sparkles } from "lucide-react";
 import CategoryCard from "./CategoryCard";
 import { categories } from "../data/categories";
+import axios from "axios";
 
 const TestCategories = () => {
   const navigate = useNavigate();
+  const [departments, setDepartments] = useState([]);
 
-    const handleExams = (categoryId: string) => {
-    console.log("categoryId:", categoryId);
-    navigate(`/exams?categoryId=${categoryId}`);
+  useEffect(() => {
+    const fetchDepartments = async () => {
+      try {
+        const res = await axios.get(
+          "https://examgenie-backend.onrender.com/api/departments"
+        );
+        setDepartments(res.data);
+      } catch (error) {
+        console.error("Failed to fetch departments:", error);
+      }
+    };
+
+    fetchDepartments();
+  }, []);
+
+  const handleExams = (departmentId: string) => {
+    console.log("departmentId:", departmentId);
+    navigate(`/exams/${departmentId}`);
   };
 
   return (
@@ -26,17 +50,15 @@ const TestCategories = () => {
             Choose Your Test Category
           </h2>
           <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto">
-            Select from our comprehensive collection of AI-generated tests across various subjects and difficulty levels
+            Select from our comprehensive collection of AI-generated tests
+            across various subjects and difficulty levels
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 max-w-6xl mx-auto">
-          {categories.slice(0, 4).map((category) => {
+          {departments.slice(0, 4).map((department) => {
             return (
-              <CategoryCard
-                category={category}
-                handleExams={handleExams}
-              />
+              <CategoryCard category={department} handleExams={handleExams} />
             );
           })}
         </div>
@@ -52,7 +74,8 @@ const TestCategories = () => {
                 Custom Test Generation
               </CardTitle>
               <CardDescription className="text-primary-foreground/80 mb-4 sm:mb-6 text-sm sm:text-base">
-                Can't find what you're looking for? Generate a custom test tailored to your specific needs using our AI.
+                Can't find what you're looking for? Generate a custom test
+                tailored to your specific needs using our AI.
               </CardDescription>
               <Button
                 variant="secondary"
