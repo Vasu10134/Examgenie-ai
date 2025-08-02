@@ -1,0 +1,51 @@
+import { Toaster } from "@/components/ui/toaster";
+import { Toaster as Sonner } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { GoogleOAuthProvider } from '@react-oauth/google';
+
+import Test from "./pages/Categories";
+import Index from "./pages/Index";
+import Dashboard from "./pages/Dashboard";
+import TestInterface from "./pages/TestInterface";
+import Analytics from "./pages/Analytics";
+import FeaturesPage from "./pages/Features";
+import PricingPage from "./pages/Pricing";
+import NotFound from "./pages/NotFound";
+import ScrollToTop from "./components/ScrollToTop";
+import CategoryExams from "./pages/CategoryExams";
+import AllExams from "./pages/AllExams";
+import ExamDetails from "./pages/ExamDetails";
+
+
+const queryClient = new QueryClient();
+
+const App = () => (
+  <GoogleOAuthProvider clientId="553736812233-0ecpgt6a0j8u13eagrg6q3aa4pbql47b.apps.googleusercontent.com">
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <ScrollToTop />
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/test" element={<TestInterface />} />
+            <Route path="/analytics" element={<Analytics />} />
+            <Route path="/features" element={<FeaturesPage />} />
+            <Route path="/pricing" element={<PricingPage />} />
+            <Route path="/categories" element={<Test />} />
+            <Route path="/exams/:category" element={<CategoryExams />} />
+            <Route path="/exams" element={<AllExams />} />
+            <Route path="/exam-details/:examId" element={<ExamDetails />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </TooltipProvider>
+    </QueryClientProvider>
+  </GoogleOAuthProvider>
+);
+
+export default App;
