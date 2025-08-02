@@ -66,20 +66,18 @@ const Pricing = () => {
   };
 
 return (
-  <section id="pricing" className="relative py-12 sm:py-16 lg:py-20 bg-gradient-hero overflow-hidden">
-    {/* Hero-style Background Pattern */}
-    <div className="absolute inset-0 bg-grid-pattern opacity-10"></div>
-
-    {/* Floating Elements (No Bouncing) */}
-    <div className="absolute top-20 left-10 w-20 h-20 bg-white/10 rounded-full animate-pulse"></div>
-    <div className="absolute top-1/3 right-1/4 w-12 h-12 bg-white/10 rounded-full animate-pulse"></div>
+  <section id="pricing" className="relative py-12 sm:py-16 lg:py-20 bg-gradient-secondary overflow-hidden">
+    {/* Background Pattern (copied from Hero) */}
+    <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
+    <div className="absolute top-0 right-1/3 w-96 h-96 bg-primary/10 rounded-full blur-3xl"></div>
+    <div className="absolute bottom-0 left-1/3 w-96 h-96 bg-secondary/10 rounded-full blur-3xl"></div>
 
     <div className="relative container mx-auto px-4 sm:px-6">
       <div className="text-center mb-12 sm:mb-16">
         <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground mb-4 sm:mb-6">
           Choose Your Perfect Plan
         </h2>
-        <p className="text-lg sm:text-xl text-gray-800 max-w-2xl mx-auto">
+        <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto">
           Start free and upgrade as you grow. All plans include our core AI-powered features.
         </p>
       </div>
@@ -169,7 +167,7 @@ return (
 
       {/* Money Back Guarantee */}
       <div className="text-center mt-8 sm:mt-12">
-        <p className="text-grey-600 text-sm sm:text-base">
+        <p className="text-muted-foreground text-sm sm:text-base">
           All paid plans come with a 30-day money-back guarantee. 
           <br className="hidden sm:block" />
           <span className="sm:hidden"> </span>
@@ -179,6 +177,7 @@ return (
     </div>
   </section>
 );
+
 
 };
 
