@@ -1,10 +1,15 @@
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Brain, Clock, Trophy } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 const Hero = () => {
+  const isMobile = useIsMobile();
+  
   return (
-    <section className="relative min-h-screen flex items-center justify-center bg-gradient-hero overflow-hidden pt-24 md:pt-0">
+    <section className={`relative min-h-screen flex items-center justify-center bg-gradient-hero overflow-hidden ${
+      isMobile ? 'pt-20' : ''
+    }`}>
       {/* Background Pattern */}
       <div className="absolute inset-0 bg-grid-pattern opacity-10"></div>
       
@@ -16,7 +21,9 @@ const Hero = () => {
       <div className="container mx-auto px-6 text-center relative z-10">
         <div className="max-w-4xl mx-auto">
           {/* Badge */}
-          <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm text-white px-4 py-2 rounded-full mb-8 border border-white/20">
+          <div className={`inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm text-white px-4 py-2 rounded-full border border-white/20 ${
+            isMobile ? 'mb-16 mt-8' : 'mb-8'
+          }`}>
             <Brain className="w-4 h-4" />
             <span className="text-sm font-medium">AI-Powered Assessment Platform</span>
           </div>
@@ -36,9 +43,9 @@ const Hero = () => {
           
           {/* CTA Buttons */}
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-16">
-            <Link to="/test">
+            <Link to="/exams">
               <Button size="lg" variant="secondary" className="px-8 py-4 text-lg font-semibold hover:scale-105 transition-transform duration-300">
-                Start Free Test
+                Explore Exams
                 <ArrowRight className="w-5 h-5 ml-2" />
               </Button>
             </Link>

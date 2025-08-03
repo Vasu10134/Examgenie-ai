@@ -3,9 +3,10 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Clock, Users, BookOpen, Star, Calendar, Loader2 } from "lucide-react";
+import { ArrowLeft, Clock, Users, BookOpen, Star, Calendar, Loader2, ChevronLeft } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import { fetchDepartmentDetails, DepartmentDetails, Category, Exam } from "@/utils/api";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 
 
@@ -16,6 +17,10 @@ const CategoryExams = () => {
     const [selectedCategory, setSelectedCategory] = useState<string>("");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const isMobile = useIsMobile();
+    
+    // Mobile-specific state
+    const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
 
     useEffect(() => {
         const loadDepartmentDetails = async () => {
@@ -49,6 +54,22 @@ const CategoryExams = () => {
     }, [departmentId]);
 
     const selectedCategoryData = departmentData?.categories.find(cat => cat._id === selectedCategory);
+
+    // Mobile-specific handlers
+    const handleMobileCategoryClick = (categoryId: string) => {
+        console.log('Category clicked:', categoryId);
+        setExpandedCategories(prev => {
+            const newSet = new Set(prev);
+            if (newSet.has(categoryId)) {
+                newSet.delete(categoryId);
+                console.log('Category collapsed:', categoryId);
+            } else {
+                newSet.add(categoryId);
+                console.log('Category expanded:', categoryId);
+            }
+            return newSet;
+        });
+    };
 
     const handleStartExam = (examId: string) => {
         navigate(`/exam-details/${examId}`); // ✅ Navigate to details page
@@ -86,14 +107,14 @@ const CategoryExams = () => {
         onStartExam: (examId: string) => void;
         getDifficultyColor: (difficulty: string) => string;
     }) => (
-        <Card className="group hover:shadow-card-hover transition-all duration-300 bg-white border-border/50">
+        <Card className={`group hover:shadow-card-hover transition-all duration-300 bg-white border-border/50 ${isMobile ? 'border-2 border-black hover:border-blue-500' : ''}`}>
             <CardHeader>
                 <div className="flex items-start justify-between">
                     <div className="flex-1">
-                        <CardTitle className="text-xl group-hover:text-primary transition-colors">
+                        <CardTitle className={`text-xl transition-colors ${isMobile ? 'text-black group-hover:text-blue-600' : 'group-hover:text-primary'}`}>
                             {getExamName(exam.name)}
                         </CardTitle>
-                        <CardDescription className="mt-2 text-base">
+                        <CardDescription className={`mt-2 text-base ${isMobile ? 'text-black' : ''}`}>
                             {exam.description}
                         </CardDescription>
                     </div>
@@ -134,7 +155,14 @@ const CategoryExams = () => {
                     </p>
                 </div>
 
-                <Button className="w-full" onClick={() => onStartExam(exam._id)}>
+                <Button 
+                    className="w-full" 
+                    onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onStartExam(exam._id);
+                    }}
+                >
                     Start Preparation
                 </Button>
             </CardContent>
@@ -184,7 +212,7 @@ const CategoryExams = () => {
                             variant="ghost"
                             size="sm"
                             onClick={() => navigate('/categories')}
-                            className="text-white hover:bg-white/20"
+                            className="text-blue-600 bg-white hover:bg-gray-50 rounded-full px-4 py-2 shadow-sm"
                         >
                             <ArrowLeft className="h-4 w-4 mr-2" />
                             Back to Categories
@@ -202,83 +230,163 @@ const CategoryExams = () => {
             </div>
 
             <div className="container mx-auto px-4 py-8">
-                <div className="flex flex-col lg:flex-row gap-8">
-                    {/* Sidebar - Categories */}
-                    <div className="lg:w-1/4">
-                        <Card className="sticky top-8 bg-white shadow-card">
-                            <CardHeader>
-                                <CardTitle className="text-lg">Exam Categories</CardTitle>
-                            </CardHeader>
-                            <CardContent className="p-0">
-                                <div className="space-y-1">
-                                    {departmentData?.categories.map((category) => (
-                                        <button
-                                            key={category._id}
-                                            onClick={() => setSelectedCategory(category._id)}
-                                            className={`w-full p-4 text-left hover:bg-secondary/50 transition-colors border-l-4 ${selectedCategory === category._id
-                                                ? "border-primary bg-primary/5 text-primary font-medium"
-                                                : "border-transparent text-foreground"
-                                                }`}
-                                        >
-                                            <div>
-                                                <div className="font-medium">{category.name}</div>
-                                                <div className="text-sm text-muted-foreground mt-1">
+                {isMobile ? (
+                    // Mobile View
+                    <div className="space-y-6">
+                        <h2 className="text-2xl font-bold text-black mb-6">All Exam Categories</h2>
+                        <div className="space-y-4">
+                            {departmentData?.categories.map((category) => (
+                                <div key={category._id} className="space-y-4">
+                                    <Card 
+                                        className={`border-2 rounded-lg p-4 cursor-pointer hover:shadow-lg transition-all ${
+                                            expandedCategories.has(category._id) 
+                                                ? 'border-blue-500 bg-blue-50' 
+                                                : 'border-blue-500'
+                                        }`}
+                                        onClick={(e) => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            handleMobileCategoryClick(category._id);
+                                        }}
+                                    >
+                                        <div className="flex items-center justify-between">
+                                            <div className="flex-1">
+                                                <h3 className={`text-lg font-semibold mb-2 transition-colors ${
+                                                    expandedCategories.has(category._id) ? 'text-blue-600' : 'text-black'
+                                                }`}>
+                                                    {category.name}
+                                                </h3>
+                                                <p className={`text-sm mb-3 transition-colors ${
+                                                    expandedCategories.has(category._id) ? 'text-blue-600' : 'text-black'
+                                                }`}>
                                                     {category.description}
-                                                </div>
-                                                <Badge variant="secondary" className="mt-2 text-xs">
+                                                </p>
+                                                <Badge variant="secondary" className="text-xs">
                                                     {category.totalExams} Exams
                                                 </Badge>
                                             </div>
-                                        </button>
-                                    ))}
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </div>
-
-                    {/* Main Content */}
-                    <div className="lg:w-3/4">
-                        {!selectedCategoryData ? (
-                            <div className="text-center py-12">
-                                <BookOpen className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-                                <h3 className="text-xl font-medium mb-2">Data not available</h3>
-                                <p className="text-muted-foreground">
-                                    No exams available for this category yet.
-                                </p>
-                            </div>
-                        ) : (
-                            <div>
-                                {/* Direct Exams (if any) */}
-                                {selectedCategoryData.exams && selectedCategoryData.exams.length > 0 && (
-                                    <div className="mb-10">
-                                        <h3 className="text-xl font-bold text-primary mb-4">
-                                            {selectedCategoryData.name} Exams
-                                        </h3>
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                            {selectedCategoryData.exams.map((exam) => (
-                                                <ExamCard 
-                                                    key={exam._id} 
-                                                    exam={exam} 
-                                                    onStartExam={handleStartExam}
-                                                    getDifficultyColor={getDifficultyColor}
-                                                />
-                                            ))}
+                                            <div className={`transform transition-transform duration-200 ${expandedCategories.has(category._id) ? 'rotate-180' : ''}`}>
+                                                <ChevronLeft className={`h-5 w-5 transition-colors ${
+                                                    expandedCategories.has(category._id) ? 'text-blue-600' : 'text-black'
+                                                }`} />
+                                            </div>
                                         </div>
+                                    </Card>
+                                    
+                                    {/* Expanded content */}
+                                    {expandedCategories.has(category._id) && (
+                                        <div className="ml-4 space-y-4">
+                                            {/* Direct Exams (if any) */}
+                                            {category.exams && category.exams.length > 0 && (
+                                                <div className="space-y-4">
+                                                    <h4 className="text-lg font-semibold text-black">{category.name} Exams</h4>
+                                                    <div className="grid grid-cols-1 gap-4">
+                                                        {category.exams.map((exam) => (
+                                                            <ExamCard 
+                                                                key={exam._id} 
+                                                                exam={exam} 
+                                                                onStartExam={handleStartExam}
+                                                                getDifficultyColor={getDifficultyColor}
+                                                            />
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                                                                         {/* SubCategories (if any) */}
+                                             {category.subCategories && category.subCategories.length > 0 && 
+                                                 category.subCategories.map((subcategory) => (
+                                                     <div key={subcategory._id} className="border-2 border-blue-500 rounded-lg p-4">
+                                                        <h3 className="text-xl font-bold text-black mb-2">{subcategory.name}</h3>
+                                                        <p className="text-black mb-3">{subcategory.description}</p>
+                                                        <Badge variant="outline" className="mb-4">
+                                                            {subcategory.exams.length} Exams
+                                                        </Badge>
+
+                                                        <div className="grid grid-cols-1 gap-4">
+                                                            {subcategory.exams.map((exam) => (
+                                                                <ExamCard 
+                                                                    key={exam._id} 
+                                                                    exam={exam} 
+                                                                    onStartExam={handleStartExam}
+                                                                    getDifficultyColor={getDifficultyColor}
+                                                                />
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                ))
+                                            }
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                ) : (
+                    // Desktop View - Keep existing layout
+                    <div className="flex flex-col lg:flex-row gap-8">
+                        {/* Sidebar - Categories */}
+                        <div className="lg:w-1/4">
+                            <Card className="sticky top-8 bg-white shadow-card">
+                                <CardHeader>
+                                    <CardTitle className="text-lg">Exam Categories</CardTitle>
+                                </CardHeader>
+                                <CardContent className="p-0">
+                                    <div className="space-y-1">
+                                        {departmentData?.categories.map((category) => (
+                                            <div
+                                                key={category._id}
+                                                className={`border-2 rounded-lg p-1 mb-2 ${
+                                                    selectedCategory === category._id
+                                                        ? "border-blue-500 bg-blue-50"
+                                                        : "border-blue-500"
+                                                }`}
+                                            >
+                                                <button
+                                                    onClick={() => setSelectedCategory(category._id)}
+                                                    className={`w-full p-4 text-left hover:bg-secondary/50 transition-colors ${
+                                                        selectedCategory === category._id
+                                                            ? "text-blue-700 font-medium"
+                                                            : "text-foreground"
+                                                    }`}
+                                                >
+                                                    <div>
+                                                        <div className="font-medium">{category.name}</div>
+                                                        <div className="text-sm text-muted-foreground mt-1">
+                                                            {category.description}
+                                                        </div>
+                                                        <Badge variant="secondary" className="mt-2 text-xs">
+                                                            {category.totalExams} Exams
+                                                        </Badge>
+                                                    </div>
+                                                </button>
+                                            </div>
+                                        ))}
                                     </div>
-                                )}
+                                </CardContent>
+                            </Card>
+                        </div>
 
-                                {/* SubCategories (if any) */}
-                                {selectedCategoryData.subCategories && selectedCategoryData.subCategories.length > 0 && 
-                                    selectedCategoryData.subCategories.map((subcategory) => (
-                                        <div key={subcategory._id} className="mb-10">
-                                            <h3 className="text-xl font-bold text-primary">{subcategory.name}</h3>
-                                            <p className="text-muted-foreground">{subcategory.description}</p>
-                                            <Badge variant="outline" className="mt-2 mb-4">
-                                                {subcategory.exams.length} Exams
-                                            </Badge>
-
+                        {/* Main Content */}
+                        <div className="lg:w-3/4">
+                            {!selectedCategoryData ? (
+                                <div className="text-center py-12">
+                                    <BookOpen className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+                                    <h3 className="text-xl font-medium mb-2">Data not available</h3>
+                                    <p className="text-muted-foreground">
+                                        No exams available for this category yet.
+                                    </p>
+                                </div>
+                            ) : (
+                                <div>
+                                    {/* Direct Exams (if any) */}
+                                    {selectedCategoryData.exams && selectedCategoryData.exams.length > 0 && (
+                                        <div className="mb-10">
+                                            <h3 className="text-xl font-bold text-primary mb-4">
+                                                {selectedCategoryData.name} Exams
+                                            </h3>
                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                                {subcategory.exams.map((exam) => (
+                                                {selectedCategoryData.exams.map((exam) => (
                                                     <ExamCard 
                                                         key={exam._id} 
                                                         exam={exam} 
@@ -288,12 +396,36 @@ const CategoryExams = () => {
                                                 ))}
                                             </div>
                                         </div>
-                                    ))
-                                }
-                            </div>
-                        )}
+                                    )}
+
+                                    {/* SubCategories (if any) */}
+                                    {selectedCategoryData.subCategories && selectedCategoryData.subCategories.length > 0 && 
+                                        selectedCategoryData.subCategories.map((subcategory) => (
+                                            <div key={subcategory._id} className="mb-10 border-2 border-blue-500 rounded-lg p-4">
+                                                <h3 className="text-xl font-bold text-primary">{subcategory.name}</h3>
+                                                <p className="text-muted-foreground">{subcategory.description}</p>
+                                                <Badge variant="outline" className="mt-2 mb-4">
+                                                    {subcategory.exams.length} Exams
+                                                </Badge>
+
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                                    {subcategory.exams.map((exam) => (
+                                                        <ExamCard 
+                                                            key={exam._id} 
+                                                            exam={exam} 
+                                                            onStartExam={handleStartExam}
+                                                            getDifficultyColor={getDifficultyColor}
+                                                        />
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        ))
+                                    }
+                                </div>
+                            )}
+                        </div>
                     </div>
-                </div>
+                )}
             </div>
         </div>
     );
