@@ -31,10 +31,14 @@ const CategoryCard: React.FC<Props> = ({ category, handleExams }) => {
             className={`w-12 h-12 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-sm`}
           >
             {category.icon ? (
-              <div
-                className="w-6 h-6 text-current"
-                dangerouslySetInnerHTML={{ __html: category.icon }}
-              />
+              typeof category.icon === 'string' && category.icon.startsWith('<') ? (
+                <div
+                  className="w-6 h-6 text-current"
+                  dangerouslySetInnerHTML={{ __html: category.icon }}
+                />
+              ) : (
+                <span className="text-2xl">{category.icon}</span>
+              )
             ) : (
               <span>📘</span>
             )}

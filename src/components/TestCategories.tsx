@@ -16,16 +16,76 @@ import axios from "axios";
 const TestCategories = () => {
   const navigate = useNavigate();
   const [departments, setDepartments] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchDepartments = async () => {
       try {
+        setLoading(true);
         const res = await axios.get(
           "https://examgenie-backend.onrender.com/api/departments"
         );
-        setDepartments(res.data);
+        console.log("Departments loaded:", res.data);
+        // Transform backend data to match CategoryCard interface
+        const getIconForDepartment = (name: string) => {
+          const lowerName = name.toLowerCase();
+          if (lowerName.includes('bank') || lowerName.includes('finance')) return "🏦";
+          if (lowerName.includes('ssc') || lowerName.includes('government')) return "🏛️";
+          if (lowerName.includes('railway') || lowerName.includes('train')) return "🚂";
+          if (lowerName.includes('defense') || lowerName.includes('army') || lowerName.includes('military')) return "🛡️";
+          if (lowerName.includes('engineering') || lowerName.includes('tech')) return "⚙️";
+          if (lowerName.includes('medical') || lowerName.includes('health')) return "🏥";
+          if (lowerName.includes('law') || lowerName.includes('legal')) return "⚖️";
+          if (lowerName.includes('teaching') || lowerName.includes('education')) return "📚";
+          return "📚"; // Default icon
+        };
+
+        const transformedDepartments = res.data.map((dept: any) => ({
+          _id: dept._id,
+          name: dept.name,
+          description: dept.description,
+          totalExams: dept.totalCategory || 0,
+          icon: getIconForDepartment(dept.name)
+        }));
+        setDepartments(transformedDepartments);
       } catch (error) {
         console.error("Failed to fetch departments:", error);
+        // Fallback to local categories data
+        console.log("Using fallback categories data");
+        // Use specific popular categories as fallback
+        const fallbackCategories = [
+          {
+            _id: "banking",
+            name: "Banking",
+            description: "The Banking sector in India offers numerous job opportunities through various recruitment exams conducted by public and private sector banks.",
+            totalExams: 5,
+            icon: "🏦"
+          },
+          {
+            _id: "ssc",
+            name: "SSC",
+            description: "The Staff Selection Commission (SSC) is an organization under the Government of India to recruit staff for various posts in the various Ministries and Departments of the Government of India.",
+            totalExams: 4,
+            icon: "🏛️"
+          },
+          {
+            _id: "railway",
+            name: "Railway",
+            description: "Indian Railways conducts various recruitment exams for different posts including Group D, NTPC, and other technical positions.",
+            totalExams: 3,
+            icon: "🚂"
+          },
+          {
+            _id: "defense",
+            name: "Defense",
+            description: "Defense services recruitment exams including Army, Navy, Air Force, and other defense-related positions.",
+            totalExams: 4,
+            icon: "🛡️"
+          }
+        ];
+        setDepartments(fallbackCategories);
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -34,7 +94,17 @@ const TestCategories = () => {
 
   const handleExams = (departmentId: string) => {
     console.log("departmentId:", departmentId);
-    navigate(`/exams/${departmentId}`);
+    
+    // Check if this is a fallback category (banking, ssc, railway, defense)
+    const fallbackCategories = ['banking', 'ssc', 'railway', 'defense'];
+    
+    if (fallbackCategories.includes(departmentId)) {
+      // For fallback categories, navigate to the exams page with category filter
+      navigate(`/exams?category=${departmentId}`);
+    } else {
+      // For backend departments, navigate to the department-specific exams page
+      navigate(`/exams/${departmentId}`);
+    }
   };
 
   return (
@@ -50,22 +120,32 @@ const TestCategories = () => {
             Choose Your Test Category
           </h2>
           <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto">
-            Select from our comprehensive collection of AI-generated tests
+            Select from our AI-generated tests
             across various subjects and difficulty levels
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 max-w-6xl mx-auto">
-          {departments.slice(0, 4).map((department) => {
-            return (
-              <div
-                key={department._id}
-                className="h-full border-2 border-blue-500 rounded-lg p-1"
-              >
-                <CategoryCard category={department} handleExams={handleExams} />
-              </div>
-            );
-          })}
+          {loading ? (
+            <div className="col-span-2 text-center py-8">
+              <p className="text-muted-foreground">Loading categories...</p>
+            </div>
+          ) : departments.length > 0 ? (
+            departments.slice(0, 4).map((department) => {
+              return (
+                <div
+                  key={department._id}
+                  className="h-full"
+                >
+                  <CategoryCard category={department} handleExams={handleExams} />
+                </div>
+              );
+            })
+          ) : (
+            <div className="col-span-2 text-center py-8">
+              <p className="text-muted-foreground">No categories available</p>
+            </div>
+          )}
         </div>
 
         {/* Custom Test Generation */}

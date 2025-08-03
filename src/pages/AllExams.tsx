@@ -1,4 +1,5 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import ExamCard from "@/components/AllExamCard";
 import { CategoryFilter } from "@/components/AllExamPageFilter";
 import { SearchBar } from "@/components/AllExamPageSearch";
@@ -7,8 +8,17 @@ import { BookOpen } from "lucide-react";
 import Navigation from "@/components/Navigation";
 
 const AllExams = () => {
+  const [searchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  
+  // Check for category parameter in URL and set it as selected
+  useEffect(() => {
+    const categoryFromUrl = searchParams.get('category');
+    if (categoryFromUrl) {
+      setSelectedCategories([categoryFromUrl]);
+    }
+  }, [searchParams]);
 
   const filteredExams = useMemo(() => {
     return mockExams.filter((exam) => {
