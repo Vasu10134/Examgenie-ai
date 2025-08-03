@@ -22,23 +22,39 @@ interface LocationState {
 
 const TestInterface = () => {
   const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+
+  console.log("🚀 ~ :26 ~ TestInterface ~ navigate:", navigate)
 
   const location = useLocation();
-  const { examId, mode } = (location.state as LocationState) || {};
+  const { examId: stateExamId, mode } = (location.state as LocationState) || {};
 
-  console.log("examId", examId)
+  console.log("🚀 ~ :32 ~ TestInterface ~ examId:", stateExamId)
 
-  const testData = examPapers.find((p) => p.exam_id === examId);
-  const examInfoData = exams.find((e) => e._id === examId);
+  
+  // Use examId from state first, then from URL params
+  const examId = stateExamId || id;
+
+  console.log("examId", examPapers)
+
+  const testData = examPapers.find((p) => p.exam_id === "f5dffec1-9f67-4271-ad62-fd2df912900f");
+  const examInfoData = exams.find((e) => e._id === "f5dffec1-9f67-4271-ad62-fd2df912900f");
 
   console.log(testData)
   console.log(examInfoData)
 
   const [currentQuestion, setCurrentQuestion] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(examInfoData.durationMinutes * 60); // 1 hour in seconds
+  const [timeLeft, setTimeLeft] = useState(examInfoData?.durationMinutes * 60 || 3600); // 1 hour in seconds fallback
   const [answers, setAnswers] = useState<{ [key: number]: string }>({});
   const [flaggedQuestions, setFlaggedQuestions] = useState<Set<number>>(new Set());
   const [showExplanation, setShowExplanation] = useState(false);
+
+  // Redirect back if no exam data found
+  if (!testData || !examInfoData) {
+    console.error("Exam data not found for ID:", examId);
+    navigate('/dashboard');
+    return null;
+  }
 
   const currentQuestionData = testData.questions[currentQuestion];
 
