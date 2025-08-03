@@ -275,7 +275,7 @@ const CategoryExams = () => {
                                     
                                     {/* Expanded content */}
                                     {expandedCategories.has(category._id) && (
-                                        <div className="ml-4 space-y-4 bg-gray-50 p-4 rounded-lg border-l-4 border-blue-500">
+                                        <div className="ml-4 space-y-4">
                                             {/* Direct Exams (if any) */}
                                             {category.exams && category.exams.length > 0 && (
                                                 <div className="space-y-4">
@@ -293,10 +293,10 @@ const CategoryExams = () => {
                                                 </div>
                                             )}
 
-                                            {/* SubCategories (if any) */}
-                                            {category.subCategories && category.subCategories.length > 0 && 
-                                                category.subCategories.map((subcategory) => (
-                                                    <div key={subcategory._id} className="border-2 border-black rounded-lg p-4">
+                                                                                         {/* SubCategories (if any) */}
+                                             {category.subCategories && category.subCategories.length > 0 && 
+                                                 category.subCategories.map((subcategory) => (
+                                                     <div key={subcategory._id} className="border-2 border-blue-500 rounded-lg p-4">
                                                         <h3 className="text-xl font-bold text-black mb-2">{subcategory.name}</h3>
                                                         <p className="text-black mb-3">{subcategory.description}</p>
                                                         <Badge variant="outline" className="mb-4">
@@ -338,15 +338,15 @@ const CategoryExams = () => {
                                                 key={category._id}
                                                 className={`border-2 rounded-lg p-1 mb-2 ${
                                                     selectedCategory === category._id
-                                                        ? "border-blue-500"
-                                                        : "border-transparent"
+                                                        ? "border-blue-500 bg-blue-50"
+                                                        : "border-blue-500"
                                                 }`}
                                             >
                                                 <button
                                                     onClick={() => setSelectedCategory(category._id)}
                                                     className={`w-full p-4 text-left hover:bg-secondary/50 transition-colors ${
                                                         selectedCategory === category._id
-                                                            ? "bg-blue-50 text-blue-700 font-medium"
+                                                            ? "text-blue-700 font-medium"
                                                             : "text-foreground"
                                                     }`}
                                                 >
