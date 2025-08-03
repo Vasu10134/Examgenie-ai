@@ -36,9 +36,9 @@ const Hero = () => {
           
           {/* CTA Buttons */}
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-16">
-            <Link to="/test">
+            <Link to="/exams">
               <Button size="lg" variant="secondary" className="px-8 py-4 text-lg font-semibold hover:scale-105 transition-transform duration-300">
-                Start Free Test
+                Explore Exams
                 <ArrowRight className="w-5 h-5 ml-2" />
               </Button>
             </Link>

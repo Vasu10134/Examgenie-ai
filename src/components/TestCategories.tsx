@@ -58,7 +58,12 @@ const TestCategories = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 max-w-6xl mx-auto">
           {departments.slice(0, 4).map((department) => {
             return (
-              <CategoryCard category={department} handleExams={handleExams} />
+              <div
+                key={department._id}
+                className="h-full border-2 border-blue-500 rounded-lg p-1"
+              >
+                <CategoryCard category={department} handleExams={handleExams} />
+              </div>
             );
           })}
         </div>
