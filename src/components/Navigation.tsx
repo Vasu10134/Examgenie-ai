@@ -77,7 +77,9 @@ const Navigation = () => {
                 <Link
                   key={item.label}
                   to={item.href}
-                  className={`transition-colors duration-300 font-medium ${isActive ? "text-primary" : "text-muted-foreground hover:text-primary"}`}
+                  className={`transition-colors duration-300 font-medium ${
+                    isActive ? "text-primary" : "text-muted-foreground hover:text-primary"
+                  }`}
                 >
                   {item.label}
                 </Link>
@@ -130,7 +132,7 @@ const Navigation = () => {
 
         {/* 🔹 Mobile Menu */}
         {isMenuOpen && (
-          <div className="md:hidden py-4 border-t border-border bg-white/95 backdrop-blur-md">
+          <div className="md:hidden bg-gradient-secondary border-t border-border shadow-sm rounded-b-lg mt-1 px-6 py-4">
             <div className="flex flex-col gap-4">
               {visibleNavItems.map((item) => {
                 const isActive = location.pathname === item.href;
@@ -138,22 +140,27 @@ const Navigation = () => {
                   <Link
                     key={item.label}
                     to={item.href}
-                    className={`transition-colors duration-300 font-medium py-2 ${isActive ? "text-primary" : "text-muted-foreground hover:text-primary"}`}
                     onClick={() => setIsMenuOpen(false)}
+                    className={`
+                      block font-medium text-base py-2 px-4 rounded-md border border-blue-500
+                      transition-colors duration-200
+                      ${isActive ? "text-blue-600" : "text-black hover:text-blue-600"}
+                    `}
                   >
                     {item.label}
                   </Link>
                 );
               })}
-              <div className="flex flex-col gap-2 pt-4 border-t border-border">
+
+              <div className="border-t border-border pt-4 flex flex-col gap-3">
                 {user ? (
                   <>
-                    <div className="px-4 flex items-center gap-2">
+                    <div className="flex items-center gap-3">
                       {user.picture && (
                         <img
                           src={user.picture}
                           alt="avatar"
-                          className="w-8 h-8 rounded-full border"
+                          className="w-9 h-9 rounded-full border"
                         />
                       )}
                       <span className="text-sm text-muted-foreground font-medium">
@@ -162,7 +169,7 @@ const Navigation = () => {
                     </div>
                     <Button
                       variant="ghost"
-                      className="justify-start"
+                      className="justify-start text-left"
                       onClick={logout}
                     >
                       Logout
@@ -172,12 +179,12 @@ const Navigation = () => {
                   <>
                     <Button
                       variant="ghost"
-                      className="justify-start"
+                      className="justify-start text-left"
                       onClick={() => login()}
                     >
                       Login
                     </Button>
-                    <Button variant="gradient" className="justify-start">
+                    <Button variant="gradient" className="w-full">
                       Get Started
                     </Button>
                   </>
