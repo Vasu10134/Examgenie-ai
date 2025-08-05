@@ -7,9 +7,7 @@ const Hero = () => {
   const isMobile = useIsMobile();
   
   return (
-    <section className={`relative min-h-screen flex items-center justify-center bg-gradient-hero overflow-hidden ${
-      isMobile ? 'pt-20' : ''
-    }`}>
+    <section className={`relative ${isMobile ? 'min-h-[120vh] pt-20 pb-20' : 'min-h-screen'} flex items-center justify-center bg-gradient-hero overflow-hidden`}>
       {/* Background Pattern */}
       <div className="absolute inset-0 bg-grid-pattern opacity-10"></div>
       
@@ -22,7 +20,7 @@ const Hero = () => {
         <div className="max-w-4xl mx-auto">
           {/* Badge */}
           <div className={`inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm text-white px-4 py-2 rounded-full border border-white/20 ${
-            isMobile ? 'mb-6 ' : 'mb-6 mt-6'
+            isMobile ? 'mb-6' : 'mb-6 mt-6'
           }`}>
             <Brain className="w-4 h-4" />
             <span className="text-sm font-medium">AI-Powered Assessment Platform</span>

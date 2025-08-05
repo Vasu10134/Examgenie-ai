@@ -57,7 +57,8 @@ const CategoryCard: React.FC<Props> = ({ category, handleExams }) => {
         {/* 👇 Explore Exams left, Exam count right */}
         <div className="flex items-center justify-between w-full">
           <Button
-            className="group-hover:bg-primary-hover"
+            className="bg-gradient-primary hover:shadow-glow transition-all duration-300"
+            size="sm"
             onClick={() => handleExams(category._id)}
           >
             Explore Exams

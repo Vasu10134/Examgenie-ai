@@ -62,10 +62,10 @@ export function CategoryFilter({ categories, selectedCategories, onCategoryChang
         </CardTitle>
       </CardHeader>
       <CardContent 
-        className={`space-y-3 transition-all duration-200 overflow-hidden ${
+        className={`space-y-3 transition-all duration-200 ${
           shouldShowContent 
-            ? 'max-h-96 opacity-100 pb-4' 
-            : 'max-h-0 opacity-0 pb-0'
+            ? 'max-h-96 opacity-100 pb-4 overflow-y-auto' 
+            : 'max-h-0 opacity-0 pb-0 overflow-hidden'
         }`}
       >
         {categories.map((category) => (

@@ -7,6 +7,7 @@ import { fetchDepartmentsWithExams, DepartmentWithExams, Exam as ApiExam } from 
 import { Exam, Category, mockExams, mockCategories } from "@/data/mockExams";
 import { BookOpen } from "lucide-react";
 import Navigation from "@/components/Navigation";
+import ScrollToTopButton from "@/components/ScrollToTopButton";
 
 const AllExams = () => {
   const [searchParams] = useSearchParams();
@@ -253,6 +254,7 @@ const AllExams = () => {
           </div>
         </div>
       </div>
+      <ScrollToTopButton />
     </div>
   );
 };

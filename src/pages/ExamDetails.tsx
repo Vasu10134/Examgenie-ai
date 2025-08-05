@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
+import ScrollToTopButton from "@/components/ScrollToTopButton";
 import { fetchExamWithSets, ExamWithSets, ExamSet } from "@/utils/api";
 
 const ExamDetails = () => {
@@ -560,6 +561,7 @@ const ExamDetails = () => {
       </div>
 
       <Footer />
+      <ScrollToTopButton />
     </div>
   );
 };

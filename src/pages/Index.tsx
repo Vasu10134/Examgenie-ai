@@ -4,6 +4,7 @@ import TestCategories from "@/components/TestCategories";
 import Features from "@/components/Features";
 import Pricing from "@/components/Pricing";
 import Footer from "@/components/Footer";
+import ScrollToTopButton from "@/components/ScrollToTopButton";
 
 const Index = () => {
   return (
@@ -14,6 +15,7 @@ const Index = () => {
       <Features />
       <Pricing />
       <Footer />
+      <ScrollToTopButton />
     </div>
   );
 };
