@@ -4,31 +4,29 @@ import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import InfiniteScrollWrapper from "@/components/InfiniteScroll";
 import { Button } from "@/components/ui/button";
-
-const allPapers = [
-  { title: "Basic Concepts", difficulty: "Easy", questions: 15, duration: "30 mins", attempts: 3, color: "green" },
-  { title: "Intermediate Problems", difficulty: "Medium", questions: 20, duration: "45 mins", attempts: 2, color: "yellow" },
-  { title: "Advanced Applications", difficulty: "Hard", questions: 15, duration: "45 mins", attempts: 1, color: "red" },
-  { title: "Mock Test 1", difficulty: "Medium", questions: 25, duration: "60 mins", attempts: 2, color: "yellow" },
-  { title: "Final Assessment", difficulty: "Hard", questions: 30, duration: "90 mins", attempts: 1, color: "red" },
-  { title: "Practice Set", difficulty: "Easy", questions: 10, duration: "20 mins", attempts: 5, color: "green" },
-  { title: "Special Set A", difficulty: "Medium", questions: 22, duration: "50 mins", attempts: 2, color: "yellow" },
-  { title: "Challenger Quiz", difficulty: "Hard", questions: 28, duration: "80 mins", attempts: 1, color: "red" },
-  { title: "Concept Drill", difficulty: "Easy", questions: 12, duration: "25 mins", attempts: 4, color: "green" },
-  { title: "Maths Mega Test", difficulty: "Hard", questions: 40, duration: "120 mins", attempts: 1, color: "red" },
-];
+import { fetchDepartmentsWithExams, DepartmentWithExams, Exam } from "@/utils/api";
 
 const Exams = () => {
   const navigate = useNavigate();
-  const [searchQuery] = useState(""); // reserved for future use
+  const [departmentsWithExams, setDepartmentsWithExams] = useState<DepartmentWithExams[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedDepartment, setSelectedDepartment] = useState<string>("All");
   const [difficultyFilter, setDifficultyFilter] = useState<"All" | "Easy" | "Medium" | "Hard">("All");
   const [visibleCount, setVisibleCount] = useState(6);
 
-  const filteredPapers = allPapers
-    .filter((paper) => (difficultyFilter === "All" ? true : paper.difficulty === difficultyFilter))
-    .filter((paper) => paper.title.toLowerCase().includes(searchQuery.toLowerCase()));
+  const allExams = departmentsWithExams.flatMap(dept => dept.exams);
+  
+  const filteredExams = allExams
+    .filter((exam) => {
+      if (selectedDepartment === "All") return true;
+      return departmentsWithExams.some(dept => 
+        dept._id === selectedDepartment && dept.exams.some(e => e._id === exam._id)
+      );
+    })
+    .filter((exam) => (difficultyFilter === "All" ? true : exam.difficulty === difficultyFilter));
 
-  const visiblePapers = filteredPapers.slice(0, visibleCount);
+  const visibleExams = filteredExams.slice(0, visibleCount);
 
   const loadMore = () => {
     setTimeout(() => {
@@ -36,12 +34,80 @@ const Exams = () => {
     }, 500);
   };
 
+  const getDifficultyColor = (difficulty: string) => {
+    switch (difficulty.toLowerCase()) {
+      case "easy": return "green";
+      case "medium": return "yellow";
+      case "hard": return "red";
+      default: return "gray";
+    }
+  };
+
+  const getExamName = (exam: Exam) => {
+    if (typeof exam.name === 'string') {
+      return exam.name;
+    }
+    return exam.name?.name || 'Unnamed Exam';
+  };
+
+  useEffect(() => {
+    const loadDepartmentsWithExams = async () => {
+      try {
+        setLoading(true);
+        const data = await fetchDepartmentsWithExams();
+        setDepartmentsWithExams(data);
+      } catch (err) {
+        setError('Failed to load departments and exams');
+        console.error('Error loading departments with exams:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadDepartmentsWithExams();
+  }, []);
+
   useEffect(() => {
     const timeout = setTimeout(() => {
       setVisibleCount(6);
     }, 0);
     return () => clearTimeout(timeout);
-  }, [searchQuery, difficultyFilter]);
+  }, [selectedDepartment, difficultyFilter]);
+
+  if (loading) {
+    return (
+      <div className="bg-white text-black min-h-screen flex flex-col">
+        <Navigation />
+        <div className="max-w-6xl mx-auto px-4 pt-24 pb-16 flex-grow flex items-center justify-center">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p className="text-gray-600">Loading exams...</p>
+          </div>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="bg-white text-black min-h-screen flex flex-col">
+        <Navigation />
+        <div className="max-w-6xl mx-auto px-4 pt-24 pb-16 flex-grow flex items-center justify-center">
+          <div className="text-center">
+            <p className="text-red-600 mb-4">{error}</p>
+            <Button
+              onClick={() => window.location.reload()}
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+            >
+              Try Again
+            </Button>
+          </div>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white text-black min-h-screen flex flex-col">
@@ -55,104 +121,138 @@ const Exams = () => {
             className="mb-6 border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white"
             onClick={() => navigate("/categories")}
           >
-            ← Back to Exam Cards
+            ← Back to Categories
           </Button>
 
           <h1 className="text-3xl font-bold text-blue-600 mb-2">
-            Advanced Mathematics Certification
+            All Available Exams
           </h1>
           <p className="text-gray-700">
-            Comprehensive mathematics exam covering algebra, calculus, and statistics
+            Browse and take exams from different departments
           </p>
         </div>
 
         {/* 📊 Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
           <div className="border border-blue-500 rounded-lg p-4 text-center">
-            <p className="text-sm text-gray-500">Total Questions</p>
-            <p className="text-2xl font-semibold">50</p>
+            <p className="text-sm text-gray-500">Total Departments</p>
+            <p className="text-2xl font-semibold">{departmentsWithExams.length}</p>
           </div>
           <div className="border border-blue-500 rounded-lg p-4 text-center">
-            <p className="text-sm text-gray-500">Duration</p>
-            <p className="text-2xl font-semibold">120 mins</p>
+            <p className="text-sm text-gray-500">Total Exams</p>
+            <p className="text-2xl font-semibold">{allExams.length}</p>
           </div>
           <div className="border border-blue-500 rounded-lg p-4 text-center">
-            <p className="text-sm text-gray-500">Papers Available</p>
-            <p className="text-2xl font-semibold">{filteredPapers.length}</p>
+            <p className="text-sm text-gray-500">Available Now</p>
+            <p className="text-2xl font-semibold">{filteredExams.length}</p>
           </div>
-        </div>
-
-        {/* 📘 Instructions */}
-        <div className="bg-white border border-gray-300 rounded-lg p-6 mb-10">
-          <h2 className="text-xl font-semibold text-black mb-4">Instructions</h2>
-          <ul className="list-disc ml-5 space-y-2 text-gray-700">
-            <li>Read all questions carefully before answering</li>
-            <li>You can navigate between questions freely</li>
-            <li>Make sure to save your progress regularly</li>
-            <li>Calculator is allowed for computation questions</li>
-            <li>Submit before the time limit expires</li>
-          </ul>
         </div>
 
         {/* 🎛️ Filters */}
-        <div className="flex flex-wrap justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold">Available Papers</h2>
-          <div className="flex gap-2 mt-2 sm:mt-0">
-            {["All", "Easy", "Medium", "Hard"].map((level) => {
-              const isActive = difficultyFilter === level;
-              return (
+        <div className="mb-6">
+          <div className="flex flex-wrap justify-between items-start gap-4">
+            <div>
+              <h3 className="text-lg font-semibold mb-2">Filter by Department</h3>
+              <div className="flex flex-wrap gap-2">
                 <button
-                  key={level}
-                  onClick={() => setDifficultyFilter(level as any)}
-                  className={`px-4 py-1 rounded-full border text-sm font-medium transition-colors duration-200 
+                  onClick={() => setSelectedDepartment("All")}
+                  className={`px-4 py-2 rounded-full border text-sm font-medium transition-colors duration-200 
                     border-gray-300
-                    ${isActive ? "bg-blue-600 text-white" : "bg-white text-gray-700 hover:bg-gray-100"}`}
+                    ${selectedDepartment === "All" ? "bg-blue-600 text-white" : "bg-white text-gray-700 hover:bg-gray-100"}`}
                 >
-                  {level}
+                  All Departments
                 </button>
-              );
-            })}
+                {departmentsWithExams.map((dept) => (
+                  <button
+                    key={dept._id}
+                    onClick={() => setSelectedDepartment(dept._id)}
+                    className={`px-4 py-2 rounded-full border text-sm font-medium transition-colors duration-200 
+                      border-gray-300
+                      ${selectedDepartment === dept._id ? "bg-blue-600 text-white" : "bg-white text-gray-700 hover:bg-gray-100"}`}
+                  >
+                    {dept.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+            
+            <div>
+              <h3 className="text-lg font-semibold mb-2">Filter by Difficulty</h3>
+              <div className="flex gap-2">
+                {["All", "Easy", "Medium", "Hard"].map((level) => {
+                  const isActive = difficultyFilter === level;
+                  return (
+                    <button
+                      key={level}
+                      onClick={() => setDifficultyFilter(level as any)}
+                      className={`px-4 py-2 rounded-full border text-sm font-medium transition-colors duration-200 
+                        border-gray-300
+                        ${isActive ? "bg-blue-600 text-white" : "bg-white text-gray-700 hover:bg-gray-100"}`}
+                    >
+                      {level}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </div>
 
         {/* 📜 Infinite Scroll Cards */}
         <InfiniteScrollWrapper
           onLoadMore={loadMore}
-          hasMore={visiblePapers.length < filteredPapers.length}
+          hasMore={visibleExams.length < filteredExams.length}
           isLoading={false}
         >
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {visiblePapers.map((paper, index) => (
-              <div
-                key={index}
-                className="border border-blue-600 rounded-lg p-4 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex justify-between items-center mb-2">
-                    <h3 className="text-lg font-semibold">{paper.title}</h3>
-                    <span
-                      className={`text-xs font-bold px-2 py-1 rounded-full ${
-                        paper.color === "green"
-                          ? "bg-green-100 text-green-700"
-                          : paper.color === "yellow"
-                          ? "bg-yellow-100 text-yellow-700"
-                          : "bg-red-100 text-red-700"
-                      }`}
-                    >
-                      {paper.difficulty}
-                    </span>
+            {visibleExams.map((exam) => {
+              const difficultyColor = getDifficultyColor(exam.difficulty);
+              return (
+                <div
+                  key={exam._id}
+                  className="border border-blue-600 rounded-lg p-4 flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex justify-between items-start mb-2">
+                      <h3 className="text-lg font-semibold">{getExamName(exam)}</h3>
+                      <span
+                        className={`text-xs font-bold px-2 py-1 rounded-full ${
+                          difficultyColor === "green"
+                            ? "bg-green-100 text-green-700"
+                            : difficultyColor === "yellow"
+                            ? "bg-yellow-100 text-yellow-700"
+                            : difficultyColor === "red"
+                            ? "bg-red-100 text-red-700"
+                            : "bg-gray-100 text-gray-700"
+                        }`}
+                      >
+                        {exam.difficulty}
+                      </span>
+                    </div>
+                    <p className="text-sm text-gray-700 mb-2">{exam.description}</p>
+                    <p className="text-sm text-gray-700">Questions: {exam.totalQuestions || 'N/A'}</p>
+                    <p className="text-sm text-gray-700">Duration: {exam.durationMinutes} mins</p>
+                    <p className="text-sm text-gray-700">Category: {exam.category}</p>
+                    <p className="text-sm text-gray-700">Level: {exam.level}</p>
                   </div>
-                  <p className="text-sm text-gray-700">Questions: {paper.questions}</p>
-                  <p className="text-sm text-gray-700">Duration: {paper.duration}</p>
-                  <p className="text-sm text-gray-700">Attempts: {paper.attempts}</p>
+                  <button 
+                    onClick={() => navigate(`/exam/${exam._id}`)}
+                    className="mt-4 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-full text-sm font-medium transition duration-200"
+                  >
+                    ▶ Start Exam
+                  </button>
                 </div>
-                <button className="mt-4 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-full text-sm font-medium transition duration-200">
-                  ▶ Start Exam
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </InfiniteScrollWrapper>
+
+        {filteredExams.length === 0 && !loading && (
+          <div className="text-center py-12">
+            <p className="text-gray-500 text-lg">No exams found matching your filters.</p>
+            <p className="text-gray-400 text-sm mt-2">Try changing your department or difficulty filter.</p>
+          </div>
+        )}
       </div>
 
       <Footer />

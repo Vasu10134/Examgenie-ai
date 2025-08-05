@@ -149,6 +149,56 @@ export const fetchExamWithSets = async (examId: string): Promise<ExamWithSets> =
   }
 };
 
+export interface DepartmentWithExams {
+  _id: string;
+  name: string;
+  description: string;
+  exams: Exam[];
+}
+
+export const fetchDepartmentsWithExams = async (): Promise<DepartmentWithExams[]> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/exams/departments-with-exams`);
+    
+    if (!response.ok) {
+      console.error(`API Error: ${response.status} ${response.statusText}`);
+      throw new Error(`HTTP error! status: ${response.status} - ${response.statusText}`);
+    }
+    
+    const responseData = await response.json();
+    console.log('Raw API response:', responseData);
+    
+    // Extract departments and exams from the nested structure
+    const departments = responseData.data?.departments || [];
+    const exams = responseData.data?.exams || [];
+    
+    console.log('Departments:', departments.length);
+    console.log('Exams:', exams.length);
+    
+    // Group exams by department_id and create the DepartmentWithExams structure
+    const departmentsWithExams: DepartmentWithExams[] = departments.map((dept: any) => {
+      const departmentExams = exams.filter((exam: any) => exam.department_id === dept._id);
+      
+      return {
+        _id: dept._id,
+        name: dept.name,
+        description: dept.description,
+        exams: departmentExams
+      };
+    });
+    
+    console.log('Processed departments with exams:', departmentsWithExams.map(d => ({
+      name: d.name,
+      examCount: d.exams.length
+    })));
+    
+    return departmentsWithExams;
+  } catch (error) {
+    console.error('Error fetching departments with exams:', error);
+    throw error;
+  }
+};
+
 // Temporary function to generate mock exam sets until API is ready
 const generateMockExamSets = (examId: string): ExamSet[] => [
   {
