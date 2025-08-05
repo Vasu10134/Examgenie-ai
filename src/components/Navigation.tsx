@@ -21,16 +21,16 @@ const Navigation = () => {
   const location = useLocation();
 
   const publicNavItems = [
-    { label: "Home", href: "/", icon: <Home className="w-7 h-7" /> },
-    { label: "Features", href: "/features", icon: <Layers className="w-7 h-7" /> },
-    { label: "Pricing", href: "/pricing", icon: <BadgeDollarSign className="w-7 h-7" /> },
-    { label: "Categories", href: "/categories", icon: <BookOpen className="w-7 h-7" /> },
-    { label: "Exams", href: "/exams", icon: <Brain className="w-7 h-7" /> },
+    { label: "Home", href: "/", icon: <Home className="w-5 h-5" /> },
+    { label: "Features", href: "/features", icon: <Layers className="w-5 h-5" /> },
+    { label: "Pricing", href: "/pricing", icon: <BadgeDollarSign className="w-5 h-5" /> },
+    { label: "Categories", href: "/categories", icon: <BookOpen className="w-5 h-5" /> },
+    { label: "Exams", href: "/exams", icon: <Brain className="w-5 h-5" /> },
   ];
 
   const privateNavItems = [
-    { label: "Dashboard", href: "/dashboard", icon: <LayoutDashboard className="w-7 h-7" /> },
-    { label: "Analytics", href: "/analytics", icon: <BarChart2 className="w-7 h-7" /> },
+    { label: "Dashboard", href: "/dashboard", icon: <LayoutDashboard className="w-5 h-5" /> },
+    { label: "Analytics", href: "/analytics", icon: <BarChart2 className="w-5 h-5" /> },
   ];
 
   const visibleNavItems = user
@@ -162,7 +162,7 @@ const Navigation = () => {
                     key={item.label}
                     to={item.href}
                     onClick={() => setIsMenuOpen(false)}
-                    className={`flex items-center gap-4 font-semibold text-xl py-3 px-4 rounded-md
+                    className={`flex items-center gap-4 font-medium text-lg py-3 px-4 rounded-md
                       transition-colors duration-200
                       ${isActive ? "text-blue-600 bg-white" : "text-black hover:text-blue-600 hover:bg-white/20"}
                     `}

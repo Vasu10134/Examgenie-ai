@@ -40,7 +40,7 @@ const CategoriesCard = () => {
       </section>
 
       {/* 🔍 Search Bar */}
-      <div className="max-w-md mx-auto mt-2 mb-2 w-full px-4">
+      <div className="max-w-md mx-auto mt-4 mb w-full px-4">
         <SearchBar
           value={searchQuery}
           onChange={setSearchQuery}
@@ -54,7 +54,7 @@ const CategoriesCard = () => {
         hasMore={hasMore}
         onLoadMore={loadMore}
       >
-        <section className="max-w-6xl mx-auto px-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 py-2">
+        <section className="max-w-6xl mx-auto px-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
           {filteredCategories.map((category) => (
             <div
               key={category._id}
