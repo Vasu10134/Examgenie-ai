@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Clock, Users, BookOpen, Star, Calendar, Loader2, ChevronLeft } from "lucide-react";
+import { ArrowLeft, Clock, Users, BookOpen, Star, Calendar, Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import { fetchDepartmentDetails, DepartmentDetails, Category, Exam } from "@/utils/api";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -265,10 +265,12 @@ const CategoryExams = () => {
                                                     {category.totalExams} Exams
                                                 </Badge>
                                             </div>
-                                            <div className={`transform transition-transform duration-200 ${expandedCategories.has(category._id) ? 'rotate-180' : ''}`}>
-                                                <ChevronLeft className={`h-5 w-5 transition-colors ${
-                                                    expandedCategories.has(category._id) ? 'text-blue-600' : 'text-black'
-                                                }`} />
+                                            <div className="transition-colors duration-200">
+                                                {expandedCategories.has(category._id) ? (
+                                                    <ChevronUp className={`h-5 w-5 text-blue-600`} />
+                                                ) : (
+                                                    <ChevronDown className={`h-5 w-5 text-black`} />
+                                                )}
                                             </div>
                                         </div>
                                     </Card>

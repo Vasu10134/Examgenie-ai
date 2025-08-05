@@ -9,6 +9,12 @@ export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
     port: 8080,
+    strictPort: false, // Allow Vite to use the next available port if 8080 is taken
+    open: true, // Automatically open browser
+  },
+  preview: {
+    port: 8080,
+    strictPort: false,
   },
   plugins: [
     react(),

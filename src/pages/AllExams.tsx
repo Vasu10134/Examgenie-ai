@@ -1,4 +1,5 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import ExamCard from "@/components/AllExamCard";
 import { CategoryFilter } from "@/components/AllExamPageFilter";
 import { SearchBar } from "@/components/AllExamPageSearch";
@@ -7,8 +8,16 @@ import { BookOpen } from "lucide-react";
 import Navigation from "@/components/Navigation";
 
 const AllExams = () => {
+  const [searchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+
+  useEffect(() => {
+    const categoryFromUrl = searchParams.get("category");
+    if (categoryFromUrl) {
+      setSelectedCategories([categoryFromUrl]);
+    }
+  }, [searchParams]);
 
   const filteredExams = useMemo(() => {
     return mockExams.filter((exam) => {
@@ -57,7 +66,7 @@ const AllExams = () => {
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Search Bar */}
-        <div className="mb-8">
+        <div className="mb-6">
           <SearchBar
             value={searchQuery}
             onChange={setSearchQuery}
@@ -65,10 +74,10 @@ const AllExams = () => {
           />
         </div>
 
-        {/* Layout Fix: flex-col on mobile */}
-        <div className="flex flex-col md:flex-row gap-8">
-          {/* Sidebar */}
-          <div className="w-full md:w-80">
+        {/* Responsive Layout */}
+        <div className="flex flex-col lg:flex-row gap-8">
+          {/* Left - Filters */}
+          <div className="w-full lg:w-80">
             <CategoryFilter
               categories={mockCategories}
               selectedCategories={selectedCategories}
@@ -76,7 +85,7 @@ const AllExams = () => {
             />
           </div>
 
-          {/* Exam Grid */}
+          {/* Right - Exams */}
           <div className="flex-1">
             <div className="mb-6">
               <h2 className="text-2xl font-semibold text-foreground mb-2">
@@ -87,7 +96,7 @@ const AllExams = () => {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredExams.map((exam) => (
                 <ExamCard key={exam.id} {...exam} />
               ))}

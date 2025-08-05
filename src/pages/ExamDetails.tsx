@@ -3,7 +3,15 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, BookOpen, Target, TrendingUp, CheckCircle, Info, Loader2 } from "lucide-react";
+import {
+  ArrowLeft,
+  BookOpen,
+  Target,
+  TrendingUp,
+  CheckCircle,
+  Info,
+  Loader2,
+} from "lucide-react";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import { fetchExamWithSets, ExamWithSets, ExamSet } from "@/utils/api";
@@ -25,13 +33,13 @@ const ExamDetails = () => {
 
       try {
         setLoading(true);
-        console.log('Fetching exam details for ID:', examId);
+        console.log("Fetching exam details for ID:", examId);
         const data = await fetchExamWithSets(examId);
-        console.log('Exam with sets data received:', data);
+        console.log("Exam with sets data received:", data);
         setExamWithSets(data);
       } catch (err) {
         setError("Failed to load exam details");
-        console.error('Error loading exam details:', err);
+        console.error("Error loading exam details:", err);
       } finally {
         setLoading(false);
       }
@@ -40,11 +48,13 @@ const ExamDetails = () => {
     loadExamDetails();
   }, [examId]);
 
-  const getExamName = (name: string | { name: string; description: string; example_data?: any }) => {
-    if (typeof name === 'string') {
+  const getExamName = (
+    name: string | { name: string; description: string; example_data?: any }
+  ) => {
+    if (typeof name === "string") {
       return name;
     }
-    return name.name || 'Unnamed Exam';
+    return name.name || "Unnamed Exam";
   };
 
   const getDifficultyColor = (difficulty: string) => {
@@ -61,7 +71,7 @@ const ExamDetails = () => {
   };
 
   const formatParticipants = (participants: number | string) => {
-    if (typeof participants === 'number') {
+    if (typeof participants === "number") {
       return participants.toLocaleString();
     }
     return participants || "N/A";
@@ -69,9 +79,11 @@ const ExamDetails = () => {
 
   const groupExamSetsByDifficulty = (examSets: ExamSet[]) => {
     return {
-      Easy: examSets.filter(set => set.difficulty.toLowerCase() === "easy"),
-      Medium: examSets.filter(set => set.difficulty.toLowerCase() === "medium"),
-      Hard: examSets.filter(set => set.difficulty.toLowerCase() === "hard")
+      Easy: examSets.filter((set) => set.difficulty.toLowerCase() === "easy"),
+      Medium: examSets.filter(
+        (set) => set.difficulty.toLowerCase() === "medium"
+      ),
+      Hard: examSets.filter((set) => set.difficulty.toLowerCase() === "hard"),
     };
   };
 
@@ -83,7 +95,7 @@ const ExamDetails = () => {
           bg: "bg-green-50",
           badge: "bg-green-100 text-green-700",
           button: "bg-green-600 hover:bg-green-700",
-          header: "text-green-600"
+          header: "text-green-600",
         };
       case "medium":
         return {
@@ -91,7 +103,7 @@ const ExamDetails = () => {
           bg: "bg-yellow-50",
           badge: "bg-yellow-100 text-yellow-700",
           button: "bg-yellow-600 hover:bg-yellow-700",
-          header: "text-yellow-600"
+          header: "text-yellow-600",
         };
       case "hard":
         return {
@@ -99,7 +111,7 @@ const ExamDetails = () => {
           bg: "bg-red-50",
           badge: "bg-red-100 text-red-700",
           button: "bg-red-600 hover:bg-red-700",
-          header: "text-red-600"
+          header: "text-red-600",
         };
       default:
         return {
@@ -107,7 +119,7 @@ const ExamDetails = () => {
           bg: "bg-gray-50",
           badge: "bg-gray-100 text-gray-700",
           button: "bg-gray-600 hover:bg-gray-700",
-          header: "text-gray-600"
+          header: "text-gray-600",
         };
     }
   };
@@ -135,9 +147,7 @@ const ExamDetails = () => {
             <BookOpen className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
             <h3 className="text-xl font-medium mb-2">Error Loading Exam</h3>
             <p className="text-muted-foreground mb-4">{error}</p>
-            <Button onClick={() => window.location.reload()}>
-              Try Again
-            </Button>
+            <Button onClick={() => window.location.reload()}>Try Again</Button>
           </div>
         </div>
       </div>
@@ -150,39 +160,38 @@ const ExamDetails = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-background to-secondary/20">
       <Navigation />
-      
+
       {/* Hero Section */}
       <div className="bg-gradient-primary text-white pt-20">
         <div className="container mx-auto px-4 py-8">
           <div className="flex items-center gap-4 mb-4">
             <Button
-              variant="ghost"
-              size="sm"
               onClick={() => navigate(-1)}
-              className="text-white hover:bg-white/20"
+              className="bg-white text-primary font-medium hover:bg-gray-100 rounded-full px-4 py-2 text-sm"
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
+              Go Back
             </Button>
           </div>
-          
           <div className="max-w-4xl">
             <div className="flex items-center gap-3 mb-4">
               <h1 className="text-3xl md:text-4xl font-bold">
                 {getExamName(exam.name)}
               </h1>
-              <Badge className={`text-sm ${getDifficultyColor(exam.difficulty)}`}>
+              <Badge
+                className={`text-sm ${getDifficultyColor(exam.difficulty)}`}
+              >
                 {exam.difficulty}
               </Badge>
             </div>
-            <p className="text-white/90 text-lg mb-6">
-              {exam.description}
-            </p>
-            
+            <p className="text-white/90 text-lg mb-6">{exam.description}</p>
+
             {/* Quick Stats */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="text-center">
-                <div className="text-2xl font-bold">{exam.totalQuestions || "N/A"}</div>
+                <div className="text-2xl font-bold">
+                  {exam.totalQuestions || "N/A"}
+                </div>
                 <div className="text-white/80 text-sm">Questions</div>
               </div>
               <div className="text-center">
@@ -190,7 +199,9 @@ const ExamDetails = () => {
                 <div className="text-white/80 text-sm">Minutes</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold">{formatParticipants(exam.participants)}</div>
+                <div className="text-2xl font-bold">
+                  {formatParticipants(exam.participants)}
+                </div>
                 <div className="text-white/80 text-sm">Participants</div>
               </div>
               <div className="text-center">
@@ -218,7 +229,9 @@ const ExamDetails = () => {
                 <CardContent>
                   <div className="grid grid-cols-2 gap-4 mb-4">
                     <div>
-                      <div className="text-sm text-muted-foreground">Category</div>
+                      <div className="text-sm text-muted-foreground">
+                        Category
+                      </div>
                       <div className="font-medium">{exam.category}</div>
                     </div>
                     <div>
@@ -230,7 +243,9 @@ const ExamDetails = () => {
                       <div className="font-medium">{exam.type}</div>
                     </div>
                     <div>
-                      <div className="text-sm text-muted-foreground">Attempts</div>
+                      <div className="text-sm text-muted-foreground">
+                        Attempts
+                      </div>
                       <div className="font-medium">{exam.attempts}</div>
                     </div>
                   </div>
@@ -245,7 +260,9 @@ const ExamDetails = () => {
             <div>
               <Card className="border-primary/20">
                 <CardHeader>
-                  <CardTitle className="text-center text-sm">Quick Start</CardTitle>
+                  <CardTitle className="text-center text-sm">
+                    Quick Start
+                  </CardTitle>
                 </CardHeader>
                 <CardContent className="text-center space-y-3">
                   <div className="p-3 bg-primary/5 rounded-lg">
@@ -292,17 +309,26 @@ const ExamDetails = () => {
         {/* Practice Sets - Easy */}
         {groupedSets.Easy.length > 0 && (
           <div className="mb-8">
-            <h2 className={`text-xl font-semibold mb-4 ${getDifficultyColorForSet("easy").header}`}>
+            <h2
+              className={`text-xl font-semibold mb-4 ${
+                getDifficultyColorForSet("easy").header
+              }`}
+            >
               Easy Level ({groupedSets.Easy.length} sets)
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {groupedSets.Easy.map((examSet) => {
                 const colors = getDifficultyColorForSet(examSet.difficulty);
                 return (
-                  <Card key={examSet._id} className={`${colors.border} ${colors.bg} hover:shadow-lg transition-all duration-300`}>
+                  <Card
+                    key={examSet._id}
+                    className={`${colors.border} ${colors.bg} hover:shadow-lg transition-all duration-300`}
+                  >
                     <CardHeader className="pb-3">
                       <div className="flex justify-between items-start">
-                        <CardTitle className="text-lg">{examSet.name}</CardTitle>
+                        <CardTitle className="text-lg">
+                          {examSet.name}
+                        </CardTitle>
                         <Badge className={`text-xs ${colors.badge}`}>
                           {examSet.difficulty}
                         </Badge>
@@ -314,16 +340,28 @@ const ExamDetails = () => {
                     <CardContent className="pt-0">
                       <div className="space-y-2 mb-4">
                         <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">Questions:</span>
-                          <span className="font-medium">{examSet.questions}</span>
+                          <span className="text-muted-foreground">
+                            Questions:
+                          </span>
+                          <span className="font-medium">
+                            {examSet.questions}
+                          </span>
                         </div>
                         <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">Duration:</span>
-                          <span className="font-medium">{examSet.duration} min</span>
+                          <span className="text-muted-foreground">
+                            Duration:
+                          </span>
+                          <span className="font-medium">
+                            {examSet.duration} min
+                          </span>
                         </div>
                         <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">Attempts:</span>
-                          <span className="font-medium">{examSet.attempts}</span>
+                          <span className="text-muted-foreground">
+                            Attempts:
+                          </span>
+                          <span className="font-medium">
+                            {examSet.attempts}
+                          </span>
                         </div>
                       </div>
                       <Button 
@@ -345,17 +383,26 @@ const ExamDetails = () => {
         {/* Practice Sets - Medium */}
         {groupedSets.Medium.length > 0 && (
           <div className="mb-8">
-            <h2 className={`text-xl font-semibold mb-4 ${getDifficultyColorForSet("medium").header}`}>
+            <h2
+              className={`text-xl font-semibold mb-4 ${
+                getDifficultyColorForSet("medium").header
+              }`}
+            >
               Medium Level ({groupedSets.Medium.length} sets)
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {groupedSets.Medium.map((examSet) => {
                 const colors = getDifficultyColorForSet(examSet.difficulty);
                 return (
-                  <Card key={examSet._id} className={`${colors.border} ${colors.bg} hover:shadow-lg transition-all duration-300`}>
+                  <Card
+                    key={examSet._id}
+                    className={`${colors.border} ${colors.bg} hover:shadow-lg transition-all duration-300`}
+                  >
                     <CardHeader className="pb-3">
                       <div className="flex justify-between items-start">
-                        <CardTitle className="text-lg">{examSet.name}</CardTitle>
+                        <CardTitle className="text-lg">
+                          {examSet.name}
+                        </CardTitle>
                         <Badge className={`text-xs ${colors.badge}`}>
                           {examSet.difficulty}
                         </Badge>
@@ -367,16 +414,28 @@ const ExamDetails = () => {
                     <CardContent className="pt-0">
                       <div className="space-y-2 mb-4">
                         <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">Questions:</span>
-                          <span className="font-medium">{examSet.questions}</span>
+                          <span className="text-muted-foreground">
+                            Questions:
+                          </span>
+                          <span className="font-medium">
+                            {examSet.questions}
+                          </span>
                         </div>
                         <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">Duration:</span>
-                          <span className="font-medium">{examSet.duration} min</span>
+                          <span className="text-muted-foreground">
+                            Duration:
+                          </span>
+                          <span className="font-medium">
+                            {examSet.duration} min
+                          </span>
                         </div>
                         <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">Attempts:</span>
-                          <span className="font-medium">{examSet.attempts}</span>
+                          <span className="text-muted-foreground">
+                            Attempts:
+                          </span>
+                          <span className="font-medium">
+                            {examSet.attempts}
+                          </span>
                         </div>
                       </div>
                       <Button 
@@ -398,17 +457,26 @@ const ExamDetails = () => {
         {/* Practice Sets - Hard */}
         {groupedSets.Hard.length > 0 && (
           <div className="mb-8">
-            <h2 className={`text-xl font-semibold mb-4 ${getDifficultyColorForSet("hard").header}`}>
+            <h2
+              className={`text-xl font-semibold mb-4 ${
+                getDifficultyColorForSet("hard").header
+              }`}
+            >
               Hard Level ({groupedSets.Hard.length} sets)
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {groupedSets.Hard.map((examSet) => {
                 const colors = getDifficultyColorForSet(examSet.difficulty);
                 return (
-                  <Card key={examSet._id} className={`${colors.border} ${colors.bg} hover:shadow-lg transition-all duration-300`}>
+                  <Card
+                    key={examSet._id}
+                    className={`${colors.border} ${colors.bg} hover:shadow-lg transition-all duration-300`}
+                  >
                     <CardHeader className="pb-3">
                       <div className="flex justify-between items-start">
-                        <CardTitle className="text-lg">{examSet.name}</CardTitle>
+                        <CardTitle className="text-lg">
+                          {examSet.name}
+                        </CardTitle>
                         <Badge className={`text-xs ${colors.badge}`}>
                           {examSet.difficulty}
                         </Badge>
@@ -420,16 +488,28 @@ const ExamDetails = () => {
                     <CardContent className="pt-0">
                       <div className="space-y-2 mb-4">
                         <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">Questions:</span>
-                          <span className="font-medium">{examSet.questions}</span>
+                          <span className="text-muted-foreground">
+                            Questions:
+                          </span>
+                          <span className="font-medium">
+                            {examSet.questions}
+                          </span>
                         </div>
                         <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">Duration:</span>
-                          <span className="font-medium">{examSet.duration} min</span>
+                          <span className="text-muted-foreground">
+                            Duration:
+                          </span>
+                          <span className="font-medium">
+                            {examSet.duration} min
+                          </span>
                         </div>
                         <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">Attempts:</span>
-                          <span className="font-medium">{examSet.attempts}</span>
+                          <span className="text-muted-foreground">
+                            Attempts:
+                          </span>
+                          <span className="font-medium">
+                            {examSet.attempts}
+                          </span>
                         </div>
                       </div>
                       <Button 
@@ -460,10 +540,16 @@ const ExamDetails = () => {
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {exam.relatedExams.map((relatedExam, index) => (
-                  <div key={index} className="p-3 border rounded-lg hover:bg-secondary/30 transition-colors">
-                    <div className="font-medium text-sm">{relatedExam.name}</div>
+                  <div
+                    key={index}
+                    className="p-3 border rounded-lg hover:bg-secondary/30 transition-colors"
+                  >
+                    <div className="font-medium text-sm">
+                      {relatedExam.name}
+                    </div>
                     <div className="text-xs text-muted-foreground">
-                      {relatedExam.totalQuestions || "N/A"} questions • {relatedExam.durationMinutes} min
+                      {relatedExam.totalQuestions || "N/A"} questions •{" "}
+                      {relatedExam.durationMinutes} min
                     </div>
                   </div>
                 ))}

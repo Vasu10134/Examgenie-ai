@@ -29,7 +29,6 @@ const CategoriesCard = () => {
 
       {/* 🎯 Hero Banner */}
       <section className="bg-gradient-to-r from-[#6D5DFB] to-[#A160FB] text-white pt-24 pb-12 px-4 text-center">
-        {/* ↑ pt-24 pushes content down below Navbar */}
         <div className="max-w-3xl mx-auto">
           <div className="flex justify-center items-center gap-2 mb-3">
             <h1 className="text-4xl md:text-5xl font-bold">Explore Categories</h1>
@@ -40,8 +39,8 @@ const CategoriesCard = () => {
         </div>
       </section>
 
-      {/* 🔍 Search Bar - now clearly outside the gradient */}
-      <div className="max-w-md mx-auto mt-4 mb-2 w-full px-4">
+      {/* 🔍 Search Bar */}
+      <div className="max-w-md mx-auto mt-2 mb-2 w-full px-4">
         <SearchBar
           value={searchQuery}
           onChange={setSearchQuery}
@@ -49,13 +48,13 @@ const CategoriesCard = () => {
         />
       </div>
 
-      {/* 📚 Category Cards with Infinite Scroll */}
+      {/* 📚 Category Cards */}
       <InfiniteScrollWrapper
         isLoading={isLoading}
         hasMore={hasMore}
         onLoadMore={loadMore}
       >
-        <section className="max-w-6xl mx-auto px-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 py-6">
+        <section className="max-w-6xl mx-auto px-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 py-2">
           {filteredCategories.map((category) => (
             <div
               key={category._id}
