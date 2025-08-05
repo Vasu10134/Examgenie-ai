@@ -364,7 +364,12 @@ const ExamDetails = () => {
                           </span>
                         </div>
                       </div>
-                      <Button className={`w-full ${colors.button} text-white`}>
+                      <Button 
+                        className={`w-full ${colors.button} text-white`}
+                        onClick={() => navigate(`/test/"f5dffec1-9f67-4271-ad62-fd2df912900f"`, { 
+                          state: { examId: examSet._id, mode: 'practice' } 
+                        })}
+                      >
                         ▶ Start Practice
                       </Button>
                     </CardContent>
@@ -433,7 +438,12 @@ const ExamDetails = () => {
                           </span>
                         </div>
                       </div>
-                      <Button className={`w-full ${colors.button} text-white`}>
+                      <Button 
+                        className={`w-full ${colors.button} text-white`}
+                        onClick={() => navigate(`/test/f5dffec1-9f67-4271-ad62-fd2df912900f`, { 
+                          state: { examId: examSet._id, mode: 'practice' } 
+                        })}
+                      >
                         ▶ Start Practice
                       </Button>
                     </CardContent>
@@ -502,7 +512,12 @@ const ExamDetails = () => {
                           </span>
                         </div>
                       </div>
-                      <Button className={`w-full ${colors.button} text-white`}>
+                      <Button 
+                        className={`w-full ${colors.button} text-white`}
+                        onClick={() => navigate(`/test/f5dffec1-9f67-4271-ad62-fd2df912900f`, { 
+                          state: { examId: examSet._id, mode: 'practice' } 
+                        })}
+                      >
                         ▶ Start Practice
                       </Button>
                     </CardContent>

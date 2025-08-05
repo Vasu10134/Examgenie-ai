@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { fetchDepartments, Department } from "../utils/api";
+import { fetchDepartmentsWithExams, DepartmentWithExams } from "../utils/api";
 
 const PAGE_SIZE = 9;
 
@@ -28,17 +28,22 @@ export const useCategories = () => {
     const loadDepartments = async () => {
       try {
         setIsLoading(true);
-        const departments = await fetchDepartments();
+        const departmentsWithExams = await fetchDepartmentsWithExams();
         
-        const transformedCategories: Category[] = departments.map((dept: Department) => ({
+        const transformedCategories: Category[] = departmentsWithExams.map((dept: DepartmentWithExams) => ({
           _id: dept._id,
           name: dept.name,
           description: dept.description,
-          totalExams: dept.totalCategory,
-          totalCategory: dept.totalCategory,
-          category: dept.category,
+          totalExams: dept.exams.length, // Use actual exam count instead of category count
+          totalCategory: dept.exams.length,
+          category: [],
           icon: "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='currentColor' viewBox='0 0 24 24'><path d='M12 2a10 10 0 1 0 10 10A10.011 10.011 0 0 0 12 2zm1 15h-2v-4H7v-2h4V7h2v4h4v2h-4z'/></svg>"
         }));
+        
+        console.log('Categories with correct exam counts:', transformedCategories.map(c => ({
+          name: c.name,
+          examCount: c.totalExams
+        })));
         
         setAllCategories(transformedCategories);
         setVisibleCategories(transformedCategories.slice(0, PAGE_SIZE));

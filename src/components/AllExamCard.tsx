@@ -23,6 +23,7 @@ const difficultyColors = {
 };
 
 const ExamCard = ({
+  id,
   title,
   description,
   category,
@@ -35,7 +36,7 @@ const ExamCard = ({
   const navigate = useNavigate();
 
   const handleStartExam = (examId: string) => {
-    navigate(`/exam-details/${examId}`); // ✅ Navigate to details page
+    navigate(`/exam-details/${examId}`); // Navigate to exam details page
   };
 
   return (
@@ -88,7 +89,7 @@ const ExamCard = ({
         <Button
           className="w-full bg-gradient-primary hover:shadow-glow transition-all duration-300"
           size="sm"
-          onClick={() => handleStartExam("123")}
+          onClick={() => handleStartExam(id)}
         >
           Start Preparation
         </Button>

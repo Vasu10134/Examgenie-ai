@@ -47,8 +47,19 @@ const Navigation = () => {
       })
         .then((res) => res.json())
         .then((data) => {
-          localStorage.setItem("user", JSON.stringify(data.user));
-          setUser(data.user);
+          const userData = {
+            _id: data.user._id,
+            name: data.user.name,
+            email: data.user.email,
+            avatar: data.user.avatar,
+            googleId: data.user.googleId,
+            createdAt: data.user.createdAt,
+            updatedAt: data.user.updatedAt,
+            __v: data.user.__v,
+            picture: data.user.picture || data.user.avatar
+          };
+          localStorage.setItem("user", JSON.stringify(userData));
+          setUser(userData);
         })
         .catch(console.error);
     },

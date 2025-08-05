@@ -35,10 +35,11 @@ const CategoryExams = () => {
                 console.log('Department data received:', data);
                 setDepartmentData(data);
                 
-                // Set the first category as selected by default
+                // Set the first category as selected by default (after sorting)
                 if (data.categories && data.categories.length > 0) {
-                    setSelectedCategory(data.categories[0]._id);
-                    console.log('Selected first category:', data.categories[0]._id);
+                    const sortedCategories = [...data.categories].sort((a, b) => a.name.localeCompare(b.name));
+                    setSelectedCategory(sortedCategories[0]._id);
+                    console.log('Selected first category (sorted):', sortedCategories[0].name, sortedCategories[0]._id);
                 }
             } catch (err) {
                 setError("Failed to load department details");
@@ -233,7 +234,9 @@ const CategoryExams = () => {
                     <div className="space-y-6">
                         <h2 className="text-2xl font-bold text-black mb-6">All Exam Categories</h2>
                         <div className="space-y-4">
-                            {departmentData?.categories.map((category) => (
+                            {departmentData?.categories
+                                .sort((a, b) => a.name.localeCompare(b.name))
+                                .map((category) => (
                                 <div key={category._id} className="space-y-4">
                                     <Card 
                                         className={`border-2 rounded-lg p-4 cursor-pointer hover:shadow-lg transition-all ${
@@ -333,7 +336,9 @@ const CategoryExams = () => {
                                 </CardHeader>
                                 <CardContent className="p-0">
                                     <div className="space-y-1">
-                                        {departmentData?.categories.map((category) => (
+                                        {departmentData?.categories
+                                            .sort((a, b) => a.name.localeCompare(b.name))
+                                            .map((category) => (
                                             <div
                                                 key={category._id}
                                                 className={`border-2 rounded-lg p-1 mb-2 ${

@@ -22,23 +22,39 @@ interface LocationState {
 
 const TestInterface = () => {
   const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+
+  console.log("🚀 ~ :26 ~ TestInterface ~ navigate:", navigate)
 
   const location = useLocation();
-  const { examId, mode } = (location.state as LocationState) || {};
+  const { examId: stateExamId, mode } = (location.state as LocationState) || {};
 
-  console.log("examId", examId)
+  console.log("🚀 ~ :32 ~ TestInterface ~ examId:", stateExamId)
 
-  const testData = examPapers.find((p) => p.exam_id === examId);
-  const examInfoData = exams.find((e) => e._id === examId);
+  
+  // Use examId from state first, then from URL params
+  const examId = stateExamId || id;
+
+  console.log("examId", examPapers)
+
+  const testData = examPapers.find((p) => p.exam_id === "f5dffec1-9f67-4271-ad62-fd2df912900f");
+  const examInfoData = exams.find((e) => e._id === "f5dffec1-9f67-4271-ad62-fd2df912900f");
 
   console.log(testData)
   console.log(examInfoData)
 
   const [currentQuestion, setCurrentQuestion] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(examInfoData.durationMinutes * 60); // 1 hour in seconds
+  const [timeLeft, setTimeLeft] = useState(examInfoData?.durationMinutes * 60 || 3600); // 1 hour in seconds fallback
   const [answers, setAnswers] = useState<{ [key: number]: string }>({});
   const [flaggedQuestions, setFlaggedQuestions] = useState<Set<number>>(new Set());
   const [showExplanation, setShowExplanation] = useState(false);
+
+  // Redirect back if no exam data found
+  if (!testData || !examInfoData) {
+    console.error("Exam data not found for ID:", examId);
+    navigate('/dashboard');
+    return null;
+  }
 
   const currentQuestionData = testData.questions[currentQuestion];
 
@@ -102,38 +118,46 @@ const TestInterface = () => {
   return (
     <div className="min-h-screen bg-gradient-secondary">
       {/* Header */}
-      <div className="bg-white border-b border-border p-3 md:p-4 sticky top-0 z-10">
+      <div className="bg-white border-b border-border p-2 sm:p-3 md:p-4 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto">
-          <div className="flex items-center justify-between flex-wrap gap-3">
-            <div className="flex items-center gap-2 md:gap-4">
-              <Button variant="ghost" size="sm" onClick={() => navigate('/')}>
-                <ArrowLeft className="w-4 h-4 mr-1 md:mr-2" />
-                <span className="hidden sm:inline">Exit Test</span>
-                <span className="sm:hidden">Exit</span>
+          <div className="flex items-center justify-between gap-2 sm:gap-3">
+            <div className="flex items-center gap-1 sm:gap-2 md:gap-4 min-w-0 flex-1">
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => navigate('/')}
+                className="shrink-0 px-2 sm:px-3"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span className="ml-1 text-xs sm:text-sm">Exit</span>
               </Button>
-              <div>
-                <h1 className="text-sm md:text-lg font-semibold text-foreground">{testData.topic}</h1>
-                <p className="text-xs md:text-sm text-muted-foreground">{(testData.difficulty_level).toUpperCase()}</p>
+              <div className="min-w-0 flex-1">
+                <h1 className="text-xs sm:text-sm md:text-lg font-semibold text-foreground truncate">
+                  {testData.topic}
+                </h1>
+                <p className="text-xs text-muted-foreground">
+                  {(testData.difficulty_level).toUpperCase()}
+                </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-3 md:gap-6">
+            <div className="flex items-center gap-2 sm:gap-3 md:gap-6 shrink-0">
               <div className="text-center">
-                <div className="text-xs md:text-sm text-muted-foreground">Time</div>
-                <div className={`text-sm md:text-lg font-bold ${timeLeft < 300 ? 'text-destructive' : 'text-foreground'}`}>
+                <div className="text-xs text-muted-foreground">Time</div>
+                <div className={`text-xs sm:text-sm md:text-lg font-bold ${timeLeft < 300 ? 'text-destructive' : 'text-foreground'}`}>
                   {formatTime(timeLeft)}
                 </div>
               </div>
               <div className="text-center">
-                <div className="text-xs md:text-sm text-muted-foreground">Progress</div>
-                <div className="text-sm md:text-lg font-bold text-foreground">
+                <div className="text-xs text-muted-foreground">Progress</div>
+                <div className="text-xs sm:text-sm md:text-lg font-bold text-foreground">
                   {currentQuestion + 1}/{testData.total_questions}
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="mt-3">
+          <div className="mt-2 sm:mt-3">
             <Progress value={progress} className="h-1.5 md:h-2" />
           </div>
         </div>

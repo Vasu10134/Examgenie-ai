@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { GoogleOAuthProvider } from '@react-oauth/google';
 
-import Test from "./pages/Categories";
+import Categories from "./pages/Categories";
 import Index from "./pages/Index";
 import Dashboard from "./pages/Dashboard";
 import TestInterface from "./pages/TestInterface";
@@ -17,6 +17,7 @@ import ScrollToTop from "./components/ScrollToTop";
 import CategoryExams from "./pages/CategoryExams";
 import AllExams from "./pages/AllExams";
 import ExamDetails from "./pages/ExamDetails";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 
 const queryClient = new QueryClient();
@@ -32,11 +33,11 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/test" element={<TestInterface />} />
+            <Route path="/test/:id" element={<ProtectedRoute><TestInterface /></ProtectedRoute>} />
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/features" element={<FeaturesPage />} />
             <Route path="/pricing" element={<PricingPage />} />
-            <Route path="/categories" element={<Test />} />
+            <Route path="/categories" element={<Categories />} />
             <Route path="/exams/:departmentId" element={<CategoryExams />} />
             <Route path="/exams" element={<AllExams />} />
             <Route path="/exam-details/:examId" element={<ExamDetails />} />
