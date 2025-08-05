@@ -1,6 +1,16 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Brain, Menu, X } from "lucide-react";
+import {
+  Brain,
+  Menu,
+  X,
+  Home,
+  Layers,
+  BadgeDollarSign,
+  BookOpen,
+  LayoutDashboard,
+  BarChart2,
+} from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useGoogleLogin } from "@react-oauth/google";
 
@@ -11,16 +21,16 @@ const Navigation = () => {
   const location = useLocation();
 
   const publicNavItems = [
-    { label: "Home", href: "/" },
-    { label: "Features", href: "/features" },
-    { label: "Pricing", href: "/pricing" },
-    { label: "Categories", href: "/categories" },
-    { label: "Exams", href: "/exams" },
+    { label: "Home", href: "/", icon: <Home className="w-7 h-7" /> },
+    { label: "Features", href: "/features", icon: <Layers className="w-7 h-7" /> },
+    { label: "Pricing", href: "/pricing", icon: <BadgeDollarSign className="w-7 h-7" /> },
+    { label: "Categories", href: "/categories", icon: <BookOpen className="w-7 h-7" /> },
+    { label: "Exams", href: "/exams", icon: <Brain className="w-7 h-7" /> },
   ];
 
   const privateNavItems = [
-    { label: "Dashboard", href: "/dashboard" },
-    { label: "Analytics", href: "/analytics" },
+    { label: "Dashboard", href: "/dashboard", icon: <LayoutDashboard className="w-7 h-7" /> },
+    { label: "Analytics", href: "/analytics", icon: <BarChart2 className="w-7 h-7" /> },
   ];
 
   const visibleNavItems = user
@@ -132,8 +142,8 @@ const Navigation = () => {
 
         {/* 🔹 Mobile Menu */}
         {isMenuOpen && (
-          <div className="md:hidden bg-gradient-secondary border-t border-border shadow-sm rounded-b-lg mt-1 px-6 py-4">
-            <div className="flex flex-col gap-4">
+          <div className="md:hidden bg-gradient-secondary border-t border-border shadow-sm rounded-b-lg mt-1 px-0 py-4">
+            <div className="flex flex-col gap-2">
               {visibleNavItems.map((item) => {
                 const isActive = location.pathname === item.href;
                 return (
@@ -141,18 +151,18 @@ const Navigation = () => {
                     key={item.label}
                     to={item.href}
                     onClick={() => setIsMenuOpen(false)}
-                    className={`
-                      block font-medium text-base py-2 px-4 rounded-md border border-blue-500
+                    className={`flex items-center gap-4 font-semibold text-xl py-3 px-4 rounded-md
                       transition-colors duration-200
-                      ${isActive ? "text-blue-600" : "text-black hover:text-blue-600"}
+                      ${isActive ? "text-blue-600 bg-white" : "text-black hover:text-blue-600 hover:bg-white/20"}
                     `}
                   >
+                    <span className="text-muted-foreground">{item.icon}</span>
                     {item.label}
                   </Link>
                 );
               })}
 
-              <div className="border-t border-border pt-4 flex flex-col gap-3">
+              <div className="border-t border-border pt-4 px-4 flex flex-col gap-3">
                 {user ? (
                   <>
                     <div className="flex items-center gap-3">
@@ -163,13 +173,13 @@ const Navigation = () => {
                           className="w-9 h-9 rounded-full border"
                         />
                       )}
-                      <span className="text-sm text-muted-foreground font-medium">
+                      <span className="text-base text-muted-foreground font-medium">
                         {user.name}
                       </span>
                     </div>
                     <Button
                       variant="ghost"
-                      className="justify-start text-left"
+                      className="justify-start text-left text-base"
                       onClick={logout}
                     >
                       Logout
@@ -179,7 +189,7 @@ const Navigation = () => {
                   <>
                     <Button
                       variant="ghost"
-                      className="justify-start text-left"
+                      className="justify-start text-left text-base"
                       onClick={() => login()}
                     >
                       Login
