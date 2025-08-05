@@ -18,6 +18,7 @@ import CategoryExams from "./pages/CategoryExams";
 import AllExams from "./pages/AllExams";
 import ExamDetails from "./pages/ExamDetails";
 import ProtectedRoute from "./components/ProtectedRoute";
+import SectionBasedDemo from "./components/SectionBasedDemo";
 
 
 const queryClient = new QueryClient();
@@ -41,6 +42,7 @@ const App = () => (
             <Route path="/exams/:departmentId" element={<CategoryExams />} />
             <Route path="/exams" element={<AllExams />} />
             <Route path="/exam-details/:examId" element={<ExamDetails />} />
+            <Route path="/test-demo" element={<SectionBasedDemo />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

@@ -20,34 +20,45 @@ interface LocationState {
   mode?: string;
 }
 
+interface TestSection {
+  id: string;
+  name: string;
+  timeLimit: number; // in seconds
+  questions: number[];
+  isCompleted: boolean;
+}
+
+interface SectionBasedExam {
+  sections: TestSection[];
+  totalTime: number;
+  type: 'section-based' | 'overall';
+}
+
 const TestInterface = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
 
-  console.log("🚀 ~ :26 ~ TestInterface ~ navigate:", navigate)
-
   const location = useLocation();
   const { examId: stateExamId, mode } = (location.state as LocationState) || {};
 
-  console.log("🚀 ~ :32 ~ TestInterface ~ examId:", stateExamId)
-
-  
   // Use examId from state first, then from URL params
   const examId = stateExamId || id;
 
-  console.log("examId", examPapers)
-
   const testData = examPapers.find((p) => p.exam_id === "f5dffec1-9f67-4271-ad62-fd2df912900f");
   const examInfoData = exams.find((e) => e._id === "f5dffec1-9f67-4271-ad62-fd2df912900f");
-
-  console.log(testData)
-  console.log(examInfoData)
 
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [timeLeft, setTimeLeft] = useState(examInfoData?.durationMinutes * 60 || 3600); // 1 hour in seconds fallback
   const [answers, setAnswers] = useState<{ [key: number]: string }>({});
   const [flaggedQuestions, setFlaggedQuestions] = useState<Set<number>>(new Set());
   const [showExplanation, setShowExplanation] = useState(false);
+  
+  // Section-based test state
+  const [currentSection, setCurrentSection] = useState(0);
+  const [sectionTimeLeft, setSectionTimeLeft] = useState<{ [key: number]: number }>({});
+  const [isTestSectionBased, setIsTestSectionBased] = useState(false);
+  const [testSections, setTestSections] = useState<TestSection[]>([]);
+  const [canSwitchSection, setCanSwitchSection] = useState(true);
 
   // Redirect back if no exam data found
   if (!testData || !examInfoData) {
@@ -58,13 +69,72 @@ const TestInterface = () => {
 
   const currentQuestionData = testData.questions[currentQuestion];
 
-  // Timer effect
+  // Initialize section-based test
   useEffect(() => {
-    if (timeLeft > 0) {
-      const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
-      return () => clearTimeout(timer);
+    // Mock section-based test data for CAT-style exams
+    if (mode === 'section-based' || testData.topic.toLowerCase().includes('cat')) {
+      setIsTestSectionBased(true);
+      const mockSections: TestSection[] = [
+        {
+          id: 'quant',
+          name: 'Quantitative Aptitude',
+          timeLimit: 40 * 60, // 40 minutes
+          questions: Array.from({ length: Math.ceil(testData.total_questions / 3) }, (_, i) => i),
+          isCompleted: false
+        },
+        {
+          id: 'di',
+          name: 'Data Interpretation & Logical Reasoning',
+          timeLimit: 40 * 60, // 40 minutes
+          questions: Array.from({ length: Math.ceil(testData.total_questions / 3) }, (_, i) => Math.ceil(testData.total_questions / 3) + i),
+          isCompleted: false
+        },
+        {
+          id: 'english',
+          name: 'Verbal Ability & Reading Comprehension',
+          timeLimit: 40 * 60, // 40 minutes
+          questions: Array.from({ length: Math.floor(testData.total_questions / 3) }, (_, i) => Math.ceil(testData.total_questions * 2 / 3) + i),
+          isCompleted: false
+        }
+      ];
+      setTestSections(mockSections);
+      
+      // Initialize section timers
+      const initialSectionTimes: { [key: number]: number } = {};
+      mockSections.forEach((section, index) => {
+        initialSectionTimes[index] = section.timeLimit;
+      });
+      setSectionTimeLeft(initialSectionTimes);
     }
-  }, [timeLeft]);
+  }, [mode, testData]);
+
+  // Timer effect - handles both overall and section-based timers
+  useEffect(() => {
+    if (isTestSectionBased) {
+      // Section-based timer
+      if (sectionTimeLeft[currentSection] > 0) {
+        const timer = setTimeout(() => {
+          setSectionTimeLeft(prev => ({
+            ...prev,
+            [currentSection]: prev[currentSection] - 1
+          }));
+        }, 1000);
+        return () => clearTimeout(timer);
+      } else if (sectionTimeLeft[currentSection] === 0) {
+        // Auto move to next section when time expires
+        if (currentSection < testSections.length - 1) {
+          setCurrentSection(currentSection + 1);
+          setCurrentQuestion(testSections[currentSection + 1].questions[0]);
+        }
+      }
+    } else {
+      // Overall timer
+      if (timeLeft > 0) {
+        const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [timeLeft, sectionTimeLeft, currentSection, isTestSectionBased, testSections]);
 
   const formatTime = (seconds: number) => {
     const hours = Math.floor(seconds / 3600);
@@ -88,21 +158,73 @@ const TestInterface = () => {
   };
 
   const goToQuestion = (index: number) => {
-    setCurrentQuestion(index);
-    setShowExplanation(false);
-  };
-
-  const nextQuestion = () => {
-    if (currentQuestion < testData.total_questions - 1) {
-      setCurrentQuestion(currentQuestion + 1);
+    if (isTestSectionBased) {
+      // Check if question belongs to current section
+      const currentSectionData = testSections[currentSection];
+      if (currentSectionData && currentSectionData.questions.includes(index)) {
+        setCurrentQuestion(index);
+        setShowExplanation(false);
+      }
+    } else {
+      setCurrentQuestion(index);
       setShowExplanation(false);
     }
   };
 
-  const previousQuestion = () => {
-    if (currentQuestion > 0) {
-      setCurrentQuestion(currentQuestion - 1);
+  const switchToSection = (sectionIndex: number) => {
+    if (canSwitchSection && sectionIndex < testSections.length) {
+      setCurrentSection(sectionIndex);
+      setCurrentQuestion(testSections[sectionIndex].questions[0]);
       setShowExplanation(false);
+    }
+  };
+
+  const getCurrentSectionQuestions = () => {
+    if (isTestSectionBased && testSections[currentSection]) {
+      return testSections[currentSection].questions;
+    }
+    return Array.from({ length: testData.total_questions }, (_, i) => i);
+  };
+
+  const isQuestionInCurrentSection = (questionIndex: number) => {
+    if (!isTestSectionBased) return true;
+    const currentSectionData = testSections[currentSection];
+    return currentSectionData ? currentSectionData.questions.includes(questionIndex) : false;
+  };
+
+  const nextQuestion = () => {
+    if (isTestSectionBased) {
+      const currentSectionData = testSections[currentSection];
+      if (currentSectionData) {
+        const currentIndex = currentSectionData.questions.indexOf(currentQuestion);
+        if (currentIndex < currentSectionData.questions.length - 1) {
+          setCurrentQuestion(currentSectionData.questions[currentIndex + 1]);
+          setShowExplanation(false);
+        }
+      }
+    } else {
+      if (currentQuestion < testData.total_questions - 1) {
+        setCurrentQuestion(currentQuestion + 1);
+        setShowExplanation(false);
+      }
+    }
+  };
+
+  const previousQuestion = () => {
+    if (isTestSectionBased) {
+      const currentSectionData = testSections[currentSection];
+      if (currentSectionData) {
+        const currentIndex = currentSectionData.questions.indexOf(currentQuestion);
+        if (currentIndex > 0) {
+          setCurrentQuestion(currentSectionData.questions[currentIndex - 1]);
+          setShowExplanation(false);
+        }
+      }
+    } else {
+      if (currentQuestion > 0) {
+        setCurrentQuestion(currentQuestion - 1);
+        setShowExplanation(false);
+      }
     }
   };
 
@@ -112,8 +234,13 @@ const TestInterface = () => {
     navigate('/dashboard');
   };
 
-  const progress = ((currentQuestion + 1) / testData.total_questions) * 100;
-  const answeredCount = Object.keys(answers).length;
+  const progress = isTestSectionBased 
+    ? ((getCurrentSectionQuestions().indexOf(currentQuestion) + 1) / getCurrentSectionQuestions().length) * 100 
+    : ((currentQuestion + 1) / testData.total_questions) * 100;
+    
+  const answeredCount = isTestSectionBased
+    ? getCurrentSectionQuestions().filter(q => answers.hasOwnProperty(q)).length
+    : Object.keys(answers).length;
 
   return (
     <div className="min-h-screen bg-gradient-secondary">
@@ -142,16 +269,32 @@ const TestInterface = () => {
             </div>
 
             <div className="flex items-center gap-2 sm:gap-3 md:gap-6 shrink-0">
+              {isTestSectionBased && (
+                <div className="text-center">
+                  <div className="text-xs text-muted-foreground">Section</div>
+                  <div className="text-xs sm:text-sm md:text-base font-bold text-foreground">
+                    {testSections[currentSection]?.name.split(' ')[0] || 'Section'}
+                  </div>
+                </div>
+              )}
               <div className="text-center">
-                <div className="text-xs text-muted-foreground">Time</div>
-                <div className={`text-xs sm:text-sm md:text-lg font-bold ${timeLeft < 300 ? 'text-destructive' : 'text-foreground'}`}>
-                  {formatTime(timeLeft)}
+                <div className="text-xs text-muted-foreground">
+                  {isTestSectionBased ? 'Section Time' : 'Time'}
+                </div>
+                <div className={`text-xs sm:text-sm md:text-lg font-bold ${
+                  (isTestSectionBased ? sectionTimeLeft[currentSection] : timeLeft) < 300 
+                    ? 'text-destructive' : 'text-foreground'
+                }`}>
+                  {formatTime(isTestSectionBased ? sectionTimeLeft[currentSection] || 0 : timeLeft)}
                 </div>
               </div>
               <div className="text-center">
                 <div className="text-xs text-muted-foreground">Progress</div>
                 <div className="text-xs sm:text-sm md:text-lg font-bold text-foreground">
-                  {currentQuestion + 1}/{testData.total_questions}
+                  {isTestSectionBased 
+                    ? `${getCurrentSectionQuestions().indexOf(currentQuestion) + 1}/${getCurrentSectionQuestions().length}`
+                    : `${currentQuestion + 1}/${testData.total_questions}`
+                  }
                 </div>
               </div>
             </div>
@@ -160,6 +303,38 @@ const TestInterface = () => {
           <div className="mt-2 sm:mt-3">
             <Progress value={progress} className="h-1.5 md:h-2" />
           </div>
+
+          {/* Section Navigation Tabs */}
+          {isTestSectionBased && (
+            <div className="mt-4 flex flex-wrap gap-2 justify-center">
+              {testSections.map((section, index) => (
+                <Button
+                  key={section.id}
+                  variant={currentSection === index ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => switchToSection(index)}
+                  disabled={!canSwitchSection}
+                  className={`text-xs px-3 py-1 ${
+                    currentSection === index 
+                      ? 'bg-primary text-primary-foreground' 
+                      : sectionTimeLeft[index] === 0 
+                        ? 'bg-destructive/10 text-destructive border-destructive' 
+                        : ''
+                  }`}
+                >
+                  <span className="truncate max-w-[120px]">
+                    {section.name.split(' ')[0]}
+                  </span>
+                  <Badge 
+                    variant="secondary" 
+                    className="ml-2 text-xs h-4 px-1"
+                  >
+                    {formatTime(sectionTimeLeft[index] || 0)}
+                  </Badge>
+                </Button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -169,26 +344,31 @@ const TestInterface = () => {
           <div className="lg:col-span-1 order-2 lg:order-1">
             <Card className="shadow-card lg:sticky lg:top-24">
               <CardHeader className="pb-3 md:pb-6">
-                <CardTitle className="text-base md:text-lg">All questions</CardTitle>
+                <CardTitle className="text-base md:text-lg">
+                  {isTestSectionBased 
+                    ? `${testSections[currentSection]?.name || 'Section'} Questions`
+                    : 'All questions'
+                  }
+                </CardTitle>
                 <CardDescription className="text-xs md:text-sm">
-                  {answeredCount}/{testData.total_questions} answered
+                  {answeredCount}/{isTestSectionBased ? getCurrentSectionQuestions().length : testData.total_questions} answered
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-3 md:p-6 pt-0">
                 <div className="space-y-2 max-h-[300px] lg:max-h-[600px] overflow-y-auto">
-                  {Array.from({ length: testData.total_questions }, (_, index) => {
-                    const questionData = testData.questions[index] || { question: `Question ${index + 1}` };
-                    const isAnswered = answers.hasOwnProperty(index);
-                    const isFlagged = flaggedQuestions.has(index);
-                    const isCurrent = index === currentQuestion;
+                  {(isTestSectionBased ? getCurrentSectionQuestions() : Array.from({ length: testData.total_questions }, (_, i) => i)).map((questionIndex, displayIndex) => {
+                    const questionData = testData.questions[questionIndex] || { question: `Question ${questionIndex + 1}` };
+                    const isAnswered = answers.hasOwnProperty(questionIndex);
+                    const isFlagged = flaggedQuestions.has(questionIndex);
+                    const isCurrent = questionIndex === currentQuestion;
                     const questionPreview = questionData.question.length > 40
                       ? questionData.question.substring(0, 40) + "..."
                       : questionData.question;
 
                     return (
                       <button
-                        key={index}
-                        onClick={() => goToQuestion(index)}
+                        key={questionIndex}
+                        onClick={() => goToQuestion(questionIndex)}
                         className={`w-full p-2 md:p-3 text-left border rounded-lg transition-all duration-200 hover:scale-[1.02] ${isCurrent
                           ? 'border-primary bg-primary/10 text-primary shadow-sm'
                           : isAnswered
@@ -203,11 +383,11 @@ const TestInterface = () => {
                               ? 'bg-success text-success-foreground'
                               : 'bg-muted text-muted-foreground'
                             }`}>
-                            {index + 1}
+                            {isTestSectionBased ? displayIndex + 1 : questionIndex + 1}
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="text-xs md:text-sm font-medium text-foreground mb-1">
-                              Question {index + 1}
+                              Question {isTestSectionBased ? displayIndex + 1 : questionIndex + 1}
                             </div>
                             <div className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
                               {questionPreview}
@@ -302,22 +482,40 @@ const TestInterface = () => {
                   <Button
                     variant="outline"
                     onClick={previousQuestion}
-                    disabled={currentQuestion === 0}
+                    disabled={isTestSectionBased 
+                      ? getCurrentSectionQuestions().indexOf(currentQuestion) === 0
+                      : currentQuestion === 0
+                    }
                     className="flex items-center gap-1 md:gap-2"
                   >
                     <ArrowLeft className="w-3 h-3 md:w-4 md:h-4" />
                     <span className="text-sm md:text-base">Previous</span>
                   </Button>
 
-                  {currentQuestion === testData.total_questions - 1 ? (
+                  {(isTestSectionBased 
+                    ? (currentSection === testSections.length - 1 && getCurrentSectionQuestions().indexOf(currentQuestion) === getCurrentSectionQuestions().length - 1)
+                    : currentQuestion === testData.total_questions - 1
+                  ) ? (
                     <Button variant="gradient" onClick={submitTest} className="text-sm md:text-base px-6 md:px-8">
                       Submit Test
                     </Button>
                   ) : (
-                    <Button onClick={nextQuestion} className="flex items-center gap-1 md:gap-2">
-                      <span className="text-sm md:text-base">Next</span>
-                      <ArrowRight className="w-3 h-3 md:w-4 md:h-4" />
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button onClick={nextQuestion} className="flex items-center gap-1 md:gap-2">
+                        <span className="text-sm md:text-base">Next</span>
+                        <ArrowRight className="w-3 h-3 md:w-4 md:h-4" />
+                      </Button>
+                      {isTestSectionBased && getCurrentSectionQuestions().indexOf(currentQuestion) === getCurrentSectionQuestions().length - 1 && currentSection < testSections.length - 1 && (
+                        <Button 
+                          variant="outline" 
+                          onClick={() => switchToSection(currentSection + 1)}
+                          className="flex items-center gap-1 md:gap-2"
+                        >
+                          <span className="text-sm md:text-base">Next Section</span>
+                          <ArrowRight className="w-3 h-3 md:w-4 md:h-4" />
+                        </Button>
+                      )}
+                    </div>
                   )}
                 </div>
               </CardContent>
