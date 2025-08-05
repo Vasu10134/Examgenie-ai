@@ -225,7 +225,7 @@ const AllExams = () => {
 
           {/* Right - Exams */}
           <div className="flex-1 min-w-0" ref={examsRef}>
-            <div className="mb-6">
+            <div className="mb-6 text-center lg:text-left">
               <h2 className="text-2xl font-semibold text-foreground mb-2">
                 Available Exams
               </h2>
