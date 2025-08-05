@@ -179,7 +179,7 @@ const AllExams = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background overflow-x-hidden">
       <Navigation />
 
       {/* Header */}
@@ -199,7 +199,7 @@ const AllExams = () => {
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
         {/* Search Bar */}
         <div className="mb-6">
           <SearchBar
@@ -210,7 +210,7 @@ const AllExams = () => {
         </div>
 
         {/* Responsive Layout */}
-        <div className="flex flex-col lg:flex-row gap-8">
+        <div className="flex flex-col lg:flex-row gap-8 w-full">
           {/* Left - Filters */}
           <div className="w-full lg:w-80">
             <div className="lg:sticky lg:top-4">
@@ -223,7 +223,7 @@ const AllExams = () => {
           </div>
 
           {/* Right - Exams */}
-          <div className="flex-1" ref={examsRef}>
+          <div className="flex-1 min-w-0" ref={examsRef}>
             <div className="mb-6">
               <h2 className="text-2xl font-semibold text-foreground mb-2">
                 Available Exams
@@ -233,7 +233,7 @@ const AllExams = () => {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
               {filteredExams.map((exam) => (
                 <ExamCard key={exam.id} {...exam} />
               ))}

@@ -36,7 +36,7 @@ const ExamCard = ({
   const navigate = useNavigate();
 
   const handleStartExam = (examId: string) => {
-    navigate(`/exam/${examId}`); // Navigate to exam details page
+    navigate(`/exam-details/${examId}`); // Navigate to exam details page
   };
 
   return (
