@@ -111,7 +111,7 @@ export interface ExamWithSets {
 
 export const fetchExamDetails = async (examId: string): Promise<Exam> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/exams/${examId}`);
+    const response = await fetch(`${API_BASE_URL}/exam-details/${examId}`);
     
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
@@ -128,8 +128,8 @@ export const fetchExamDetails = async (examId: string): Promise<Exam> => {
 export const fetchExamWithSets = async (examId: string): Promise<ExamWithSets> => {
   try {
     const [examResponse, setsResponse] = await Promise.all([
-      fetch(`${API_BASE_URL}/exams/${examId}`),
-      fetch(`${API_BASE_URL}/exams/${examId}/sets`)
+      fetch(`${API_BASE_URL}/exam-details/${examId}`),
+      fetch(`${API_BASE_URL}/exam-details/${examId}/sets`)
     ]);
     
     if (!examResponse.ok || !setsResponse.ok) {
