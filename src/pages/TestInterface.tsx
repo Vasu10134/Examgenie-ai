@@ -118,38 +118,46 @@ const TestInterface = () => {
   return (
     <div className="min-h-screen bg-gradient-secondary">
       {/* Header */}
-      <div className="bg-white border-b border-border p-3 md:p-4 sticky top-0 z-10">
+      <div className="bg-white border-b border-border p-2 sm:p-3 md:p-4 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto">
-          <div className="flex items-center justify-between flex-wrap gap-3">
-            <div className="flex items-center gap-2 md:gap-4">
-              <Button variant="ghost" size="sm" onClick={() => navigate('/')}>
-                <ArrowLeft className="w-4 h-4 mr-1 md:mr-2" />
-                <span className="hidden sm:inline">Exit Test</span>
-                <span className="sm:hidden">Exit</span>
+          <div className="flex items-center justify-between gap-2 sm:gap-3">
+            <div className="flex items-center gap-1 sm:gap-2 md:gap-4 min-w-0 flex-1">
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => navigate('/')}
+                className="shrink-0 px-2 sm:px-3"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span className="ml-1 text-xs sm:text-sm">Exit</span>
               </Button>
-              <div>
-                <h1 className="text-sm md:text-lg font-semibold text-foreground">{testData.topic}</h1>
-                <p className="text-xs md:text-sm text-muted-foreground">{(testData.difficulty_level).toUpperCase()}</p>
+              <div className="min-w-0 flex-1">
+                <h1 className="text-xs sm:text-sm md:text-lg font-semibold text-foreground truncate">
+                  {testData.topic}
+                </h1>
+                <p className="text-xs text-muted-foreground">
+                  {(testData.difficulty_level).toUpperCase()}
+                </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-3 md:gap-6">
+            <div className="flex items-center gap-2 sm:gap-3 md:gap-6 shrink-0">
               <div className="text-center">
-                <div className="text-xs md:text-sm text-muted-foreground">Time</div>
-                <div className={`text-sm md:text-lg font-bold ${timeLeft < 300 ? 'text-destructive' : 'text-foreground'}`}>
+                <div className="text-xs text-muted-foreground">Time</div>
+                <div className={`text-xs sm:text-sm md:text-lg font-bold ${timeLeft < 300 ? 'text-destructive' : 'text-foreground'}`}>
                   {formatTime(timeLeft)}
                 </div>
               </div>
               <div className="text-center">
-                <div className="text-xs md:text-sm text-muted-foreground">Progress</div>
-                <div className="text-sm md:text-lg font-bold text-foreground">
+                <div className="text-xs text-muted-foreground">Progress</div>
+                <div className="text-xs sm:text-sm md:text-lg font-bold text-foreground">
                   {currentQuestion + 1}/{testData.total_questions}
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="mt-3">
+          <div className="mt-2 sm:mt-3">
             <Progress value={progress} className="h-1.5 md:h-2" />
           </div>
         </div>
