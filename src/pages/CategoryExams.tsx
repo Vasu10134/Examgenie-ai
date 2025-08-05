@@ -3,12 +3,10 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Clock, Users, BookOpen, Star, Calendar, Loader2, ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowLeft, Clock, Users, BookOpen, Star, Calendar, Loader2, ChevronDown, ChevronLeft } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import { fetchDepartmentDetails, DepartmentDetails, Category, Exam } from "@/utils/api";
 import { useIsMobile } from "@/hooks/use-mobile";
-
-
 
 const CategoryExams = () => {
     const navigate = useNavigate();
@@ -269,8 +267,8 @@ const CategoryExams = () => {
                                                 </Badge>
                                             </div>
                                             <div className="transition-colors duration-200">
-                                                {expandedCategories.has(category._id) ? (
-                                                    <ChevronUp className={`h-5 w-5 text-blue-600`} />
+                                                {!expandedCategories.has(category._id) ? (
+                                                    <ChevronLeft className={`h-5 w-5 text-blue-600`} />
                                                 ) : (
                                                     <ChevronDown className={`h-5 w-5 text-black`} />
                                                 )}
@@ -301,7 +299,7 @@ const CategoryExams = () => {
                                                                                          {/* SubCategories (if any) */}
                                              {category.subCategories && category.subCategories.length > 0 && 
                                                  category.subCategories.map((subcategory) => (
-                                                     <div key={subcategory._id} className="border-2 border-blue-500 rounded-lg p-4">
+                                                     <div key={subcategory._id} className="border-2 rounded-lg p-4 border-blue-700">
                                                         <h3 className="text-xl font-bold text-black mb-2">{subcategory.name}</h3>
                                                         <p className="text-black mb-3">{subcategory.description}</p>
                                                         <Badge variant="outline" className="mb-4">
