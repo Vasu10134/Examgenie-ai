@@ -162,7 +162,7 @@ const Navigation = () => {
                 );
               })}
 
-              <div className="border-t border-border pt-4 px-4 flex flex-col gap-3">
+              <div className="border-t border-border pt-4 px-4 flex flex-col gap-3 items-center text-center">
                 {user ? (
                   <>
                     <div className="flex items-center gap-3">

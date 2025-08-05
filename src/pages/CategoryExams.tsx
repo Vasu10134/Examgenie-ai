@@ -264,7 +264,7 @@ const CategoryExams = () => {
                                                 </Badge>
                                             </div>
                                             <div className="transition-colors duration-200">
-                                                {expandedCategories.has(category._id) ? (
+                                                {!expandedCategories.has(category._id) ? (
                                                     <ChevronLeft className={`h-5 w-5 text-blue-600`} />
                                                 ) : (
                                                     <ChevronDown className={`h-5 w-5 text-black`} />
