@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import ExamCard from "@/components/AllExamCard";
 import { CategoryFilter } from "@/components/AllExamPageFilter";
@@ -16,6 +16,7 @@ const AllExams = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [usingMockData, setUsingMockData] = useState(false);
+  const examsRef = useRef<HTMLDivElement>(null);
 
   const transformApiExamToMockExam = (apiExam: ApiExam, departmentName: string): Exam => {
     const getExamName = (exam: ApiExam) => {
@@ -128,6 +129,16 @@ const AllExams = () => {
     setSelectedCategories((prev) =>
       checked ? [...prev, categoryId] : prev.filter((id) => id !== categoryId)
     );
+    
+    // Auto-scroll to exams section on mobile after filter selection
+    setTimeout(() => {
+      if (examsRef.current && window.innerWidth < 1024) {
+        examsRef.current.scrollIntoView({ 
+          behavior: 'smooth', 
+          block: 'start' 
+        });
+      }
+    }, 100);
   };
 
   const handleClearSearch = () => {
@@ -202,15 +213,17 @@ const AllExams = () => {
         <div className="flex flex-col lg:flex-row gap-8">
           {/* Left - Filters */}
           <div className="w-full lg:w-80">
-            <CategoryFilter
-              categories={categories}
-              selectedCategories={selectedCategories}
-              onCategoryChange={handleCategoryChange}
-            />
+            <div className="lg:sticky lg:top-4">
+              <CategoryFilter
+                categories={categories}
+                selectedCategories={selectedCategories}
+                onCategoryChange={handleCategoryChange}
+              />
+            </div>
           </div>
 
           {/* Right - Exams */}
-          <div className="flex-1">
+          <div className="flex-1" ref={examsRef}>
             <div className="mb-6">
               <h2 className="text-2xl font-semibold text-foreground mb-2">
                 Available Exams
