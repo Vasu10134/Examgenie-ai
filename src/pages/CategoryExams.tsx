@@ -296,7 +296,7 @@ const CategoryExams = () => {
                                                                                          {/* SubCategories (if any) */}
                                              {category.subCategories && category.subCategories.length > 0 && 
                                                  category.subCategories.map((subcategory) => (
-                                                     <div key={subcategory._id} className="border-2 border-blue-500 rounded-lg p-4">
+                                                     <div key={subcategory._id} className="border-2 rounded-lg p-4 border-blue-700">
                                                         <h3 className="text-xl font-bold text-black mb-2">{subcategory.name}</h3>
                                                         <p className="text-black mb-3">{subcategory.description}</p>
                                                         <Badge variant="outline" className="mb-4">
