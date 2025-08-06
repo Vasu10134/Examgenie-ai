@@ -14,8 +14,14 @@ import {
   BarChart3,
   PieChart,
   Calendar,
-  Download
+  Download,
+  AlertTriangle,
+  CheckCircle,
+  LineChart,
+  XCircle
 } from "lucide-react";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@radix-ui/react-select";
+import { ResponsiveContainer, CartesianGrid, XAxis, YAxis, Line } from "recharts";
 
 const Analytics = () => {
   const performanceData = {
@@ -395,6 +401,235 @@ const Analytics = () => {
       </div>
       </div>
     </>
+  );
+};
+
+const performanceData = [
+  { date: "Mon", score: 72 },
+  { date: "Tue", score: 68 },
+  { date: "Wed", score: 75 },
+  { date: "Thu", score: 82 },
+  { date: "Fri", score: 78 },
+  { date: "Sat", score: 85 },
+  { date: "Sun", score: 76 },
+];
+
+const subjectData = [
+  { subject: "Mathematics", accuracy: 81, attempts: 345, time: "4h 22m", color: "hsl(var(--chart-1))" },
+  { subject: "English", accuracy: 76, attempts: 210, time: "3h 10m", color: "hsl(var(--chart-2))" },
+  { subject: "Reasoning", accuracy: 90, attempts: 189, time: "2h 55m", color: "hsl(var(--chart-3))" },
+];
+
+const topicData = [
+  { topic: "Algebra", accuracy: 92, status: "strong" },
+  { topic: "Geometry", accuracy: 61, status: "weak" },
+  { topic: "Time & Work", accuracy: 53, status: "weak" },
+  { topic: "Vocabulary", accuracy: 88, status: "strong" },
+];
+
+const difficultyData = [
+  { level: "Easy", accuracy: 89, color: "hsl(var(--success))" },
+  { level: "Medium", accuracy: 74, color: "hsl(var(--warning))" },
+  { level: "Hard", accuracy: 55, color: "hsl(var(--destructive))" },
+];
+
+{
+(
+    <div className="min-h-screen bg-background p-6 space-y-6">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-8">
+          <h1 className="text-3xl font-bold text-foreground">Analytics Dashboard</h1>
+          <Select defaultValue="7days">
+            <SelectTrigger className="w-48">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="7days">Last 7 Days</SelectItem>
+              <SelectItem value="30days">Last 30 Days</SelectItem>
+              <SelectItem value="90days">Last 90 Days</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+ 
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          {/* Subject Performance */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <BookOpen className="h-5 w-5 text-primary" />
+                Subject Performance
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {subjectData.map((subject) => (
+                  <div key={subject.subject} className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="font-medium">{subject.subject}</span>
+                      <Badge 
+                        variant={subject.accuracy >= 80 ? "default" : subject.accuracy >= 70 ? "secondary" : "destructive"}
+                      >
+                        {subject.accuracy}%
+                      </Badge>
+                    </div>
+                    <Progress value={subject.accuracy} className="h-2" />
+                    <div className="flex justify-between text-sm text-muted-foreground">
+                      <span>{subject.attempts} attempts</span>
+                      <span>{subject.time}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Topic Breakdown */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Brain className="h-5 w-5 text-primary" />
+                Topic-Level Breakdown
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 gap-4">
+                {topicData.map((topic) => (
+                  <div key={topic.topic} className="p-3 border rounded-lg">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="font-medium text-sm">{topic.topic}</span>
+                      {topic.status === "strong" ? (
+                        <CheckCircle className="h-4 w-4 text-success" />
+                      ) : (
+                        <XCircle className="h-4 w-4 text-destructive" />
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Progress value={topic.accuracy} className="h-2 flex-1" />
+                      <span className={`text-sm font-medium ${
+                        topic.status === "strong" ? "text-success" : "text-destructive"
+                      }`}>
+                        {topic.accuracy}%
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          {/* Difficulty Breakdown */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Target className="h-5 w-5 text-primary" />
+                Difficulty Breakdown
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {difficultyData.map((difficulty) => (
+                  <div key={difficulty.level} className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="font-medium">{difficulty.level}</span>
+                      <span className="font-bold">{difficulty.accuracy}%</span>
+                    </div>
+                    <Progress value={difficulty.accuracy} className="h-3" />
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Practice Behavior */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Clock className="h-5 w-5 text-primary" />
+                Practice Behavior
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="flex justify-between items-center p-3 bg-muted rounded-lg">
+                  <span className="text-sm text-muted-foreground">Peak Hours</span>
+                  <span className="font-bold text-primary">7PM–9PM</span>
+                </div>
+                <div className="flex justify-between items-center p-3 bg-muted rounded-lg">
+                  <span className="text-sm text-muted-foreground">Avg Questions/Day</span>
+                  <span className="font-bold text-primary">41</span>
+                </div>
+                <div className="flex justify-between items-center p-3 bg-muted rounded-lg">
+                  <span className="text-sm text-muted-foreground">Longest Session</span>
+                  <span className="font-bold text-primary">2h</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Common Mistakes */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 text-destructive" />
+                Common Mistakes / Error Trends
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                <div className="flex items-center gap-3 p-3 border border-destructive/20 rounded-lg bg-destructive/5">
+                  <XCircle className="h-4 w-4 text-destructive" />
+                  <span className="text-sm">Often Wrong: Pipe & Cistern</span>
+                </div>
+                <div className="flex items-center gap-3 p-3 border border-warning/20 rounded-lg bg-warning/5">
+                  <Clock className="h-4 w-4 text-warning" />
+                  <span className="text-sm">Takes too long: Profit & Loss</span>
+                </div>
+                <div className="flex items-center gap-3 p-3 border border-primary/20 rounded-lg bg-primary/5">
+                  <BookOpen className="h-4 w-4 text-primary" />
+                  <span className="text-sm">Bookmark-heavy: Geometry</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Smart Tips */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Brain className="h-5 w-5 text-primary" />
+                Smart Tips
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                <div className="p-4 bg-primary/10 border border-primary/20 rounded-lg">
+                  <div className="flex items-start gap-3">
+                    <Brain className="h-5 w-5 text-primary mt-0.5" />
+                    <p className="text-sm text-foreground">
+                      "Focus 20 mins daily on weak areas"
+                    </p>
+                  </div>
+                </div>
+                <div className="p-4 bg-success/10 border border-success/20 rounded-lg">
+                  <div className="flex items-start gap-3">
+                    <BookOpen className="h-5 w-5 text-success mt-0.5" />
+                    <p className="text-sm text-foreground">
+                      "Repeat wrongly answered Qs every Sunday"
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
   );
 };
 
