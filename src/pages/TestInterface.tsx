@@ -1,19 +1,53 @@
+// React and Router imports
 import { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
+
+// UI Components
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+// Icons
 import { 
   ArrowLeft, 
   ArrowRight,
   Flag,
   Eye,
-  EyeOff
+  EyeOff,
+  Pause,
+  LogOut
 } from "lucide-react";
-import { useLocation } from "react-router-dom";
-import { startExamSession, getCurrentExamSession, ExamSessionData, StartExamRequest, navigateToQuestion, NavigationRequest, submitExam, SubmitExamRequest, autoSaveExam, AutoSaveRequest } from "@/utils/api";
 
+// API and Types
+import { 
+  getCurrentExamSession, 
+  ExamSessionData, 
+  QuestionStatus, 
+  StartExamRequest, 
+  navigateToQuestion, 
+  NavigationRequest, 
+  submitExam, 
+  SubmitExamRequest, 
+  autoSaveExam, 
+  AutoSaveRequest, 
+  resumeExamSession, 
+  ResumeExamRequest, 
+  pauseExamSession, 
+  PauseExamRequest 
+} from "@/utils/api";
+
+// Types and Interfaces
 interface LocationState {
   examId: string;
   examData?: {
@@ -38,56 +72,65 @@ interface TestSection {
   isCompleted: boolean;
 }
 
+// Constants
+const DEFAULT_EXAM_PAPER_ID = "689089a78c0b480245d54a43";
+const AUTO_SAVE_INTERVAL_MS = 60000; // 1 minute
+const CRITICAL_TIME_THRESHOLD = 300; // 5 minutes
+
+
+// Helper Functions
+const getUserIdFromStorage = (): string | null => {
+  const userStr = localStorage.getItem('user');
+  if (userStr) {
+    try {
+      const user = JSON.parse(userStr);
+      return user._id;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+};
+
+const formatTime = (seconds: number): string => {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const secs = seconds % 60;
+  return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+};
+
+const getTimerColorClass = (seconds: number): string => {
+  return seconds < CRITICAL_TIME_THRESHOLD ? 'text-destructive' : 'text-foreground';
+};
 
 const TestInterface = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-
   const location = useLocation();
-  const { examId: stateExamId, examData, userId: stateUserId, examDetailsId: stateExamDetailsId, examPaperId: stateExamPaperId } = (location.state as LocationState) || {};
-
-  // Get userId from localStorage if not in state
-  const getUserIdFromStorage = () => {
-    const userStr = localStorage.getItem('user');
-    if (userStr) {
-      try {
-        const user = JSON.parse(userStr);
-        return user._id;
-      } catch {
-        return null;
-      }
-    }
-    return null;
-  };
   
+  // Extract state from location
+  const { 
+    examId: stateExamId, 
+    examData, 
+    userId: stateUserId, 
+    examDetailsId: stateExamDetailsId, 
+    examPaperId: stateExamPaperId 
+  } = (location.state as LocationState) || {};
+
+  // Determine user ID from state or localStorage
   const userId = stateUserId || getUserIdFromStorage();
 
   console.log("🚀 ~ :53 ~ TestInterface ~ userId:", userId)
 
   
-  // Use examDetailsId from state, or use examId as fallback
+  // Determine exam identifiers
   const examDetailsId = stateExamDetailsId || stateExamId || id;
-
-  console.log("🚀 ~ :59 ~ TestInterface ~ examDetailsId:", examDetailsId)
-
-  
-  // Use hardcoded examPaperId for now
-  const examPaperId = stateExamPaperId || "689089a78c0b480245d54a43";
-
-  console.log("🚀 ~ :65 ~ TestInterface ~ examPaperId:", examPaperId)
-
-
-  console.log("🚀 ~ :53 ~ TestInterface ~ examData:", examData)
-
-
-
-  // Use examId from state first, then from URL params
+  const examPaperId = stateExamPaperId || DEFAULT_EXAM_PAPER_ID;
   const examId = stateExamId || id;
 
-
-  // Use examData from props if available, otherwise fallback to hardcoded data
+  // Fallback exam data if not provided
   const examInfoData = examData || {
-    _id: "689089a78c0b480245d54a43",
+    _id: DEFAULT_EXAM_PAPER_ID,
     name: "Default Exam",
     description: "Default exam for testing",
     durationMinutes: 60,
@@ -96,40 +139,55 @@ const TestInterface = () => {
     category: "general"
   };
 
-  console.log("🚀 ~ :53 ~ TestInterface ~ examInfoData:", examInfoData)
+  // Debug logging
+  console.log("🚀 TestInterface Debug Info:", {
+    userId,
+    examDetailsId,
+    examPaperId,
+    examInfoData
+  });
 
-  // Section selection state - for section-based exams (removed as API provides fixed order)
-  // const [showSectionSelection, setShowSectionSelection] = useState(false);
-  
-  // Exam session state
+  // State Management
+  // Session state
   const [examSession, setExamSession] = useState<ExamSessionData | null>(null);
   const [sessionLoading, setSessionLoading] = useState(false);
   const [sessionError, setSessionError] = useState<string | null>(null);
   const [isResuming, setIsResuming] = useState(false);
+  
+  // Question state
+  const [currentQuestion, setCurrentQuestion] = useState(0);
   const [questionStartTime, setQuestionStartTime] = useState<number>(Date.now());
   const [navigationLoading, setNavigationLoading] = useState(false);
-
-  const [currentQuestion, setCurrentQuestion] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(examInfoData?.durationMinutes * 60 || 3600); // 1 hour in seconds fallback
   const [answers, setAnswers] = useState<{ [key: number]: string }>({});
   const [flaggedQuestions, setFlaggedQuestions] = useState<Set<number>>(new Set());
   const [showExplanation, setShowExplanation] = useState(false);
+  
+  // Timing state
+  const [timeLeft, setTimeLeft] = useState(examInfoData?.durationMinutes * 60 || 3600);
   
   // Section-based test state
   const [currentSection, setCurrentSection] = useState(0);
   const [sectionTimeLeft, setSectionTimeLeft] = useState<{ [key: number]: number }>({});
   const [isTestSectionBased, setIsTestSectionBased] = useState(false);
   const [testSections, setTestSections] = useState<TestSection[]>([]);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   
-  // Auto-save state
+  // Auto-save and tracking state
   const [visitedQuestions, setVisitedQuestions] = useState<Set<number>>(new Set());
   const [questionTimeSpent, setQuestionTimeSpent] = useState<{ [key: string]: number }>({});
   const [autoSaveInterval, setAutoSaveInterval] = useState<NodeJS.Timeout | null>(null);
+  
+  // UI state
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showExitDialog, setShowExitDialog] = useState(false);
 
+  // Current question data reference
   const currentQuestionData = examSession?.currentQuestion?.question;
 
-  // Helper function to get option letter (A, B, C, D) from full option text
+  // Utility Functions
+  /**
+   * Converts selected option text to option letter (A, B, C, D)
+   * Used for API communication which expects letter format
+   */
   const getOptionLetter = (selectedOptionText: string): string => {
     if (!selectedOptionText || !currentQuestionData?.options) return '';
     
@@ -139,11 +197,30 @@ const TestInterface = () => {
     return String.fromCharCode(65 + optionIndex); // 65 is ASCII for 'A'
   };
 
+  /**
+   * Checks if a question has been answered by the user
+   * Uses API questionsStatus if available, otherwise falls back to local state
+   */
+  const isQuestionAnswered = (questionIndex: number): boolean => {
+    if (!examSession?.questionsStatus) {
+      return answers.hasOwnProperty(questionIndex);
+    }
+    
+    const questionStatus = examSession.questionsStatus.find(
+      status => status.questionIndex === questionIndex
+    );
+    
+    return questionStatus?.hasAnswer || false;
+  };
+
+  /**
+   * Performs automatic saving of current progress
+   * Saves current question response, navigation state, and time tracking data
+   */
   const performAutoSave = async () => {
     if (!examSession?.sessionId || !currentQuestionData) return;
     
     try {
-      // Update time spent on current question
       const currentTimeSpent = Math.floor((Date.now() - questionStartTime) / 1000);
       const updatedTimeSpent = {
         ...questionTimeSpent,
@@ -172,56 +249,104 @@ const TestInterface = () => {
     }
   };
 
+  /**
+   * Loads exam interface with session data from API
+   * Initializes all state variables based on current or resumed session
+   */
   const loadExamInterface = (sessionData: any) => {
     setExamSession(sessionData);
-    
-    // Set current question from session data - API provides the exact question to show
     setCurrentQuestion(sessionData.currentQuestion.index);
-    
-    // Initialize question start time for time tracking
     setQuestionStartTime(Date.now());
     
-    // Initialize timing based on session data
-    if (sessionData.timingType === 'section-based' && sessionData.timing.sections) {
-      setIsTestSectionBased(true);
-      // Directly start with the current question from API, no section selection screen
-      
-      // Convert API sections to TestSection format
-      const apiSections = sessionData.timing.sections.map((section: any, index: number) => ({
-        id: section.sectionId,
-        name: section.name,
-        timeLimit: section.durationMinutes * 60,
-        questions: Array.from({ length: Math.ceil(sessionData.totalQuestions / sessionData.timing.sections!.length) }, (_, i) => 
-          index * Math.ceil(sessionData.totalQuestions / sessionData.timing.sections!.length) + i
-        ).filter((q: number) => q < sessionData.totalQuestions),
-        isCompleted: section.status === 'completed'
-      }));
-      
-      setTestSections(apiSections);
-      
-      // Initialize section timers from API data
-      const initialSectionTimes: { [key: number]: number } = {};
-      sessionData.timing.sections.forEach((section: any, index: number) => {
-        initialSectionTimes[index] = section.remainingSeconds;
-      });
-      setSectionTimeLeft(initialSectionTimes);
-      
-      // Set current section based on active section from API
-      const activeSectionIndex = sessionData.timing.sections.findIndex((s: any) => s.isActive);
-      if (activeSectionIndex !== -1) {
-        setCurrentSection(activeSectionIndex);
+    // Initialize navigation state from session data
+    if (sessionData.progress && sessionData.navigation) {
+      if (sessionData.navigation.visitedQuestions) {
+        setVisitedQuestions(new Set(sessionData.navigation.visitedQuestions));
       }
       
-      // Since API provides fixed section order, user cannot change sections
-      // The current question is already set from sessionData.currentQuestion.index
+      if (sessionData.navigation.bookmarkedQuestions) {
+        setFlaggedQuestions(new Set(sessionData.navigation.bookmarkedQuestions));
+      }
       
+      // Load current question's answer if available
+      if (sessionData.currentQuestion.userResponse?.selectedOption) {
+        const currentAnswer = sessionData.currentQuestion.userResponse.selectedOption;
+        setAnswers(prev => ({
+          ...prev,
+          [sessionData.currentQuestion.index]: currentAnswer
+        }));
+      }
+    }
+
+    // Initialize answers and flags from questionsStatus (API source of truth)
+    if (sessionData.questionsStatus && Array.isArray(sessionData.questionsStatus)) {
+      const answersFromStatus: { [key: number]: string } = {};
+      const flaggedFromStatus: number[] = [];
+      
+      sessionData.questionsStatus.forEach((status: QuestionStatus) => {
+        if (status.hasAnswer && status.selectedOption) {
+          answersFromStatus[status.questionIndex] = status.selectedOption;
+        }
+        if (status.isMarkedForReview) {
+          flaggedFromStatus.push(status.questionIndex);
+        }
+      });
+      
+      setAnswers(prev => ({ ...prev, ...answersFromStatus }));
+      if (flaggedFromStatus.length > 0) {
+        setFlaggedQuestions(prev => new Set([...prev, ...flaggedFromStatus]));
+      }
+    }
+    
+    // Initialize timing configuration
+    if (sessionData.timingType === 'section-based' && sessionData.timing.sections) {
+      initializeSectionBasedTest(sessionData);
     } else if (sessionData.timing.overall) {
       setTimeLeft(sessionData.timing.overall.remainingSeconds);
     }
   };
 
-  // Initialize exam session
+  /**
+   * Initializes section-based test configuration
+   * Converts API section data to internal TestSection format
+   */
+  const initializeSectionBasedTest = (sessionData: any) => {
+    setIsTestSectionBased(true);
+    
+    // Convert API sections to TestSection format
+    const apiSections = sessionData.timing.sections.map((section: any, index: number) => ({
+      id: section.sectionId,
+      name: section.name,
+      timeLimit: section.durationMinutes * 60,
+      questions: Array.from(
+        { length: Math.ceil(sessionData.totalQuestions / sessionData.timing.sections!.length) }, 
+        (_, i) => index * Math.ceil(sessionData.totalQuestions / sessionData.timing.sections!.length) + i
+      ).filter((q: number) => q < sessionData.totalQuestions),
+      isCompleted: section.status === 'completed'
+    }));
+    
+    setTestSections(apiSections);
+    
+    // Initialize section timers
+    const initialSectionTimes: { [key: number]: number } = {};
+    sessionData.timing.sections.forEach((section: any, index: number) => {
+      initialSectionTimes[index] = section.remainingSeconds;
+    });
+    setSectionTimeLeft(initialSectionTimes);
+    
+    // Set active section
+    const activeSectionIndex = sessionData.timing.sections.findIndex((s: any) => s.isActive);
+    if (activeSectionIndex !== -1) {
+      setCurrentSection(activeSectionIndex);
+    }
+  };
+
+  // Session Initialization Effect
   useEffect(() => {
+    /**
+     * Initializes or resumes an exam session
+     * Handles both new sessions and resuming paused sessions
+     */
     const initializeExamSession = async () => {
       console.log('🚀 InitializeExamSession - userId:', userId, 'examDetailsId:', examDetailsId, 'examPaperId:', examPaperId);
       
@@ -247,15 +372,44 @@ const TestInterface = () => {
           const data = await response.json();
 
           if (response.status === 409) {
-            // Session already active - fetch current session state
+            // Session already active - check if it needs to be resumed or is already active
             console.log('Session already active:', data.data.sessionId);
             
             const currentSessionResponse = await getCurrentExamSession(userId, examDetailsId);
             
             if (currentSessionResponse.success) {
-              // Load the existing session
-              loadExamInterface(currentSessionResponse.data);
-              setIsResuming(true);
+              // Check if the session is paused and needs to be resumed
+              const sessionData = currentSessionResponse.data;
+              
+              if (sessionData.status === 'paused') {
+                console.log('Session is paused, attempting to resume...');
+                
+                const resumeRequest: ResumeExamRequest = {
+                  sessionId: sessionData.sessionId
+                };
+                
+                try {
+                  const resumeResponse = await resumeExamSession(resumeRequest);
+                  
+                  if (resumeResponse.success) {
+                    // Load the resumed session
+                    loadExamInterface(resumeResponse.data);
+                    setIsResuming(true);
+                    console.log('Session resumed successfully');
+                  } else {
+                    throw new Error(resumeResponse.message || 'Failed to resume session');
+                  }
+                } catch (resumeError) {
+                  console.error('Error resuming session:', resumeError);
+                  // Fall back to current session if resume fails
+                  loadExamInterface(sessionData);
+                  setIsResuming(true);
+                }
+              } else {
+                // Session is already active, load it directly
+                loadExamInterface(sessionData);
+                setIsResuming(true);
+              }
             }
           } else if (data.success) {
             // New session started successfully
@@ -316,10 +470,10 @@ const TestInterface = () => {
   // Auto-save interval effect
   useEffect(() => {
     if (examSession?.sessionId) {
-      // Set up auto-save interval (60 seconds)
+      // Set up auto-save interval
       const interval = setInterval(() => {
         performAutoSave();
-      }, 60000);
+      }, AUTO_SAVE_INTERVAL_MS);
       
       setAutoSaveInterval(interval);
       
@@ -351,16 +505,6 @@ const TestInterface = () => {
     }
   }, [currentQuestion, questionStartTime]);
 
-  const formatTime = (seconds: number) => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const secs = seconds % 60;
-    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  };
-
-  const getTimerColorClass = (seconds: number) => {
-    return seconds < 300 ? 'text-destructive' : 'text-foreground';
-  };
 
   const handleAnswerSelect = (answer: string) => {
     setAnswers({ ...answers, [currentQuestion]: answer });
@@ -376,13 +520,41 @@ const TestInterface = () => {
     setFlaggedQuestions(newFlagged);
   };
 
-  const goToQuestion = async (index: number) => {
+
+  /**
+   * Switches to a different section in section-based tests
+   */
+  const switchToSection = (sectionIndex: number) => {
+    if (sectionIndex < testSections.length) {
+      setCurrentSection(sectionIndex);
+      setCurrentQuestion(testSections[sectionIndex].questions[0]);
+      setShowExplanation(false);
+    }
+  };
+
+  /**
+   * Gets the list of questions for the current section or all questions
+   * Used for navigation and progress tracking
+   */
+  const getCurrentSectionQuestions = (): number[] => {
+    if (isTestSectionBased && testSections[currentSection]) {
+      return testSections[currentSection].questions;
+    }
+    return Array.from({ length: examSession?.totalQuestions || 0 }, (_, i) => i);
+  };
+
+  // Navigation Functions
+  /**
+   * Navigates to a specific question by index
+   * Handles API communication and state updates
+   */
+  const navigateToSpecificQuestion = async (targetQuestionIndex: number) => {
     if (!examSession?.sessionId || navigationLoading) return;
     
-    // Check if question belongs to current section for section-based tests
+    // Validate question belongs to current section for section-based tests
     if (isTestSectionBased) {
       const currentSectionData = testSections[currentSection];
-      if (!currentSectionData || !currentSectionData.questions.includes(index)) {
+      if (!currentSectionData?.questions.includes(targetQuestionIndex)) {
         return; // Question not in current section
       }
     }
@@ -393,7 +565,7 @@ const TestInterface = () => {
     try {
       const navigationRequest: NavigationRequest = {
         sessionId: examSession.sessionId,
-        questionIndex: index,
+        questionIndex: targetQuestionIndex,
         timeSpentOnCurrent,
         currentQuestionId: currentQuestionData?.question_id || '',
         selectedOption: getOptionLetter(answers[currentQuestion] || '')
@@ -402,91 +574,121 @@ const TestInterface = () => {
       const response = await navigateToQuestion(navigationRequest);
       
       if (response.success) {
-        // Update exam session with new question data
-        setExamSession(prev => prev ? {
-          ...prev,
-          currentQuestion: {
-            index: response.data.questionIndex,
-            question: response.data.question,
-            sectionId: response.data.navigation.currentSectionId
-          }
-        } : null);
-        
-        setCurrentQuestion(response.data.questionIndex);
-        setShowExplanation(false);
-        setQuestionStartTime(Date.now());
-        
-        // Update timing if provided
-        if (response.data.timing && response.data.timing.remainingTime) {
-          if (isTestSectionBased) {
-            // Update section timer based on current section
-            const activeSectionIndex = testSections.findIndex(s => s.id === response.data.navigation.currentSectionId);
-            if (activeSectionIndex !== -1) {
-              setSectionTimeLeft(prev => ({
-                ...prev,
-                [activeSectionIndex]: response.data.timing.remainingTime
-              }));
-            }
-          } else {
-            setTimeLeft(response.data.timing.remainingTime);
-          }
-        }
+        updateExamSessionAfterNavigation(response.data);
       }
     } catch (error) {
       console.error('Navigation error:', error);
-      // Don't navigate if API fails - stay on current question
     } finally {
       setNavigationLoading(false);
     }
   };
 
-  const switchToSection = (sectionIndex: number) => {
-    if (sectionIndex < testSections.length) {
-      setCurrentSection(sectionIndex);
-      setCurrentQuestion(testSections[sectionIndex].questions[0]);
-      setShowExplanation(false);
+  /**
+   * Updates exam session state after successful navigation
+   */
+  const updateExamSessionAfterNavigation = (responseData: any) => {
+    setExamSession(prev => prev ? {
+      ...prev,
+      currentQuestion: {
+        index: responseData.questionIndex,
+        question: responseData.question,
+        sectionId: responseData.navigation.currentSectionId
+      }
+    } : null);
+    
+    setCurrentQuestion(responseData.questionIndex);
+    setShowExplanation(false);
+    setQuestionStartTime(Date.now());
+    
+    // Update timing if provided
+    if (responseData.timing?.remainingTime) {
+      if (isTestSectionBased) {
+        const activeSectionIndex = testSections.findIndex(s => s.id === responseData.navigation.currentSectionId);
+        if (activeSectionIndex !== -1) {
+          setSectionTimeLeft(prev => ({
+            ...prev,
+            [activeSectionIndex]: responseData.timing.remainingTime
+          }));
+        }
+      } else {
+        setTimeLeft(responseData.timing.remainingTime);
+      }
     }
   };
 
-  const getCurrentSectionQuestions = () => {
-    if (isTestSectionBased && testSections[currentSection]) {
-      return testSections[currentSection].questions;
-    }
-    return Array.from({ length: examSession?.totalQuestions || 0 }, (_, i) => i);
-  };
 
-
-  const nextQuestion = async () => {
+  /**
+   * Navigates to the next question in sequence
+   * Respects section boundaries for section-based tests
+   */
+  const navigateToNextQuestion = async () => {
     if (!examSession?.sessionId || navigationLoading) return;
     
+    const nextQuestionIndex = getNextQuestionIndex();
+    if (nextQuestionIndex === null) return;
+    
+    await performNavigation(nextQuestionIndex);
+  };
+
+  /**
+   * Gets the index of the next question, respecting section boundaries
+   */
+  const getNextQuestionIndex = (): number | null => {
+    if (isTestSectionBased) {
+      const currentSectionData = testSections[currentSection];
+      if (currentSectionData) {
+        const currentIndexInSection = currentSectionData.questions.indexOf(currentQuestion);
+        if (currentIndexInSection < currentSectionData.questions.length - 1) {
+          return currentSectionData.questions[currentIndexInSection + 1];
+        }
+      }
+      return null;
+    } else {
+      return currentQuestion < (examSession?.totalQuestions || 0) - 1 ? currentQuestion + 1 : null;
+    }
+  };
+
+  /**
+   * Navigates to the previous question in sequence
+   * Respects section boundaries for section-based tests
+   */
+  const navigateToPreviousQuestion = async () => {
+    if (!examSession?.sessionId || navigationLoading) return;
+    
+    const previousQuestionIndex = getPreviousQuestionIndex();
+    if (previousQuestionIndex === null) return;
+    
+    await performNavigation(previousQuestionIndex);
+  };
+
+  /**
+   * Gets the index of the previous question, respecting section boundaries
+   */
+  const getPreviousQuestionIndex = (): number | null => {
+    if (isTestSectionBased) {
+      const currentSectionData = testSections[currentSection];
+      if (currentSectionData) {
+        const currentIndexInSection = currentSectionData.questions.indexOf(currentQuestion);
+        if (currentIndexInSection > 0) {
+          return currentSectionData.questions[currentIndexInSection - 1];
+        }
+      }
+      return null;
+    } else {
+      return currentQuestion > 0 ? currentQuestion - 1 : null;
+    }
+  };
+
+  /**
+   * Performs the actual navigation request to the API
+   */
+  const performNavigation = async (targetIndex: number) => {
     setNavigationLoading(true);
     const timeSpentOnCurrent = Math.floor((Date.now() - questionStartTime) / 1000);
     
     try {
-      let targetIndex: number;
-      
-      if (isTestSectionBased) {
-        const currentSectionData = testSections[currentSection];
-        if (currentSectionData) {
-          const currentIndexInSection = currentSectionData.questions.indexOf(currentQuestion);
-          if (currentIndexInSection < currentSectionData.questions.length - 1) {
-            targetIndex = currentSectionData.questions[currentIndexInSection + 1];
-          } else {
-            return; // Can't go beyond current section
-          }
-        } else {
-          return;
-        }
-      } else {
-        if (currentQuestion < (examSession?.totalQuestions || 0) - 1) {
-          targetIndex = currentQuestion + 1;
-        } else {
-          return; // Can't go beyond last question
-        }
-      }
-      
       const navigationRequest: NavigationRequest = {
-        sessionId: examSession.sessionId,
+        sessionId: examSession!.sessionId,
         questionIndex: targetIndex,
         timeSpentOnCurrent,
         currentQuestionId: currentQuestionData?.question_id || '',
@@ -496,117 +698,10 @@ const TestInterface = () => {
       const response = await navigateToQuestion(navigationRequest);
       
       if (response.success) {
-        // Update exam session with new question data
-        setExamSession(prev => prev ? {
-          ...prev,
-          currentQuestion: {
-            index: response.data.questionIndex,
-            question: response.data.question,
-            sectionId: response.data.navigation.currentSectionId
-          }
-        } : null);
-        
-        setCurrentQuestion(response.data.questionIndex);
-        setShowExplanation(false);
-        setQuestionStartTime(Date.now());
-        
-        // Update timing if provided
-        if (response.data.timing && response.data.timing.remainingTime) {
-          if (isTestSectionBased) {
-            // Update section timer based on current section
-            const activeSectionIndex = testSections.findIndex(s => s.id === response.data.navigation.currentSectionId);
-            if (activeSectionIndex !== -1) {
-              setSectionTimeLeft(prev => ({
-                ...prev,
-                [activeSectionIndex]: response.data.timing.remainingTime
-              }));
-            }
-          } else {
-            setTimeLeft(response.data.timing.remainingTime);
-          }
-        }
+        updateExamSessionAfterNavigation(response.data);
       }
     } catch (error) {
       console.error('Navigation error:', error);
-      // Don't navigate if API fails - stay on current question
-    } finally {
-      setNavigationLoading(false);
-    }
-  };
-
-  const previousQuestion = async () => {
-    if (!examSession?.sessionId || navigationLoading) return;
-    
-    setNavigationLoading(true);
-    const timeSpentOnCurrent = Math.floor((Date.now() - questionStartTime) / 1000);
-    
-    try {
-      let targetIndex: number;
-      
-      if (isTestSectionBased) {
-        const currentSectionData = testSections[currentSection];
-        if (currentSectionData) {
-          const currentIndexInSection = currentSectionData.questions.indexOf(currentQuestion);
-          if (currentIndexInSection > 0) {
-            targetIndex = currentSectionData.questions[currentIndexInSection - 1];
-          } else {
-            return; // Can't go before first question in section
-          }
-        } else {
-          return;
-        }
-      } else {
-        if (currentQuestion > 0) {
-          targetIndex = currentQuestion - 1;
-        } else {
-          return; // Can't go before first question
-        }
-      }
-      
-      const navigationRequest: NavigationRequest = {
-        sessionId: examSession.sessionId,
-        questionIndex: targetIndex,
-        timeSpentOnCurrent,
-        currentQuestionId: currentQuestionData?.question_id || '',
-        selectedOption: getOptionLetter(answers[currentQuestion] || '')
-      };
-      
-      const response = await navigateToQuestion(navigationRequest);
-      
-      if (response.success) {
-        // Update exam session with new question data
-        setExamSession(prev => prev ? {
-          ...prev,
-          currentQuestion: {
-            index: response.data.questionIndex,
-            question: response.data.question,
-            sectionId: response.data.navigation.currentSectionId
-          }
-        } : null);
-        
-        setCurrentQuestion(response.data.questionIndex);
-        setShowExplanation(false);
-        setQuestionStartTime(Date.now());
-        
-        // Update timing if provided
-        if (response.data.timing && response.data.timing.remainingTime) {
-          if (isTestSectionBased) {
-            // Update section timer based on current section
-            const activeSectionIndex = testSections.findIndex(s => s.id === response.data.navigation.currentSectionId);
-            if (activeSectionIndex !== -1) {
-              setSectionTimeLeft(prev => ({
-                ...prev,
-                [activeSectionIndex]: response.data.timing.remainingTime
-              }));
-            }
-          } else {
-            setTimeLeft(response.data.timing.remainingTime);
-          }
-        }
-      }
-    } catch (error) {
-      console.error('Navigation error:', error);
-      // Don't navigate if API fails - stay on current question
     } finally {
       setNavigationLoading(false);
     }
@@ -669,13 +764,66 @@ const TestInterface = () => {
     }
   };
 
+  const handlePauseExam = async () => {
+    if (!examSession?.sessionId) return;
+    
+    try {
+      // Perform auto-save before pausing
+      await performAutoSave();
+      
+      // Call pause API
+      const pauseRequest: PauseExamRequest = {
+        sessionId: examSession.sessionId
+      };
+      
+      const response = await pauseExamSession(pauseRequest);
+      
+      if (response.success) {
+        // Clear auto-save interval
+        if (autoSaveInterval) {
+          clearInterval(autoSaveInterval);
+          setAutoSaveInterval(null);
+        }
+        
+        // Navigate to dashboard
+        navigate('/dashboard', { 
+          state: { 
+            message: 'Exam paused successfully. You can resume it later from your dashboard.',
+            sessionId: examSession.sessionId
+          } 
+        });
+      } else {
+        throw new Error(response.message || 'Failed to pause exam');
+      }
+    } catch (error) {
+      console.error('Error pausing exam:', error);
+      alert('Failed to pause exam. Please try again.');
+    }
+  };
+
+  const handleQuitExam = async () => {
+    if (!examSession?.sessionId) return;
+    
+    try {
+      // Submit the exam as user_submitted
+      await submitTest('user_submitted');
+    } catch (error) {
+      console.error('Error quitting exam:', error);
+      alert('Failed to quit exam. Please try again.');
+    }
+  };
+
+  const handleExitClick = () => {
+    setShowExitDialog(true);
+  };
+
   const progress = isTestSectionBased 
     ? ((getCurrentSectionQuestions().indexOf(currentQuestion) + 1) / getCurrentSectionQuestions().length) * 100 
     : ((currentQuestion + 1) / (examSession?.totalQuestions || 1)) * 100;
     
   const answeredCount = isTestSectionBased
-    ? getCurrentSectionQuestions().filter(q => answers.hasOwnProperty(q)).length
-    : Object.keys(answers).length;
+    ? getCurrentSectionQuestions().filter(q => isQuestionAnswered(q)).length
+    : (examSession?.questionsStatus?.filter(status => status.hasAnswer).length || Object.keys(answers).length);
 
   // handleSectionSelect function removed - API provides fixed section order
 
@@ -743,7 +891,7 @@ const TestInterface = () => {
               <Button 
                 variant="ghost" 
                 size="sm" 
-                onClick={() => navigate('/')}
+                onClick={handleExitClick}
                 className="shrink-0 px-2 sm:px-3"
               >
                 <ArrowLeft className="w-4 h-4" />
@@ -847,7 +995,7 @@ const TestInterface = () => {
                 <div className="space-y-2 max-h-[300px] lg:max-h-[600px] overflow-y-auto">
                   {(isTestSectionBased ? getCurrentSectionQuestions() : Array.from({ length: examSession?.totalQuestions || 0 }, (_, i) => i)).map((questionIndex, displayIndex) => {
                     const questionData = { question: `Question ${questionIndex + 1}` };
-                    const isAnswered = answers.hasOwnProperty(questionIndex);
+                    const isAnswered = isQuestionAnswered(questionIndex);
                     const isFlagged = flaggedQuestions.has(questionIndex);
                     const isCurrent = questionIndex === currentQuestion;
                     const questionPreview = questionData.question.length > 40
@@ -857,7 +1005,7 @@ const TestInterface = () => {
                     return (
                       <button
                         key={questionIndex}
-                        onClick={() => goToQuestion(questionIndex)}
+                        onClick={() => navigateToSpecificQuestion(questionIndex)}
                         className={`w-full p-2 md:p-3 text-left border rounded-lg transition-all duration-200 hover:scale-[1.02] ${isCurrent
                           ? 'border-primary bg-primary/10 text-primary shadow-sm'
                           : isAnswered
@@ -970,7 +1118,7 @@ const TestInterface = () => {
                 <div className="flex items-center justify-between mt-6 md:mt-8 gap-3">
                   <Button
                     variant="outline"
-                    onClick={previousQuestion}
+                    onClick={navigateToPreviousQuestion}
                     disabled={navigationLoading || (isTestSectionBased 
                       ? getCurrentSectionQuestions().indexOf(currentQuestion) === 0
                       : currentQuestion === 0)
@@ -996,7 +1144,7 @@ const TestInterface = () => {
                   ) : (
                     <div className="flex gap-2">
                       <Button 
-                        onClick={nextQuestion} 
+                        onClick={navigateToNextQuestion} 
                         disabled={navigationLoading}
                         className="flex items-center gap-1 md:gap-2"
                       >
@@ -1022,6 +1170,35 @@ const TestInterface = () => {
 
         </div>
       </div>
+
+      {/* Exit Confirmation Dialog */}
+      <AlertDialog open={showExitDialog} onOpenChange={setShowExitDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Exit Exam</AlertDialogTitle>
+            <AlertDialogDescription>
+              What would you like to do? You can pause the exam and resume it later, or quit and submit your current answers.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handlePauseExam}
+              className="flex items-center gap-2 bg-muted hover:bg-muted/80 text-muted-foreground"
+            >
+              <Pause className="w-4 h-4" />
+              Pause Exam
+            </AlertDialogAction>
+            <AlertDialogAction
+              onClick={handleQuitExam}
+              className="flex items-center gap-2 bg-destructive hover:bg-destructive/90"
+            >
+              <LogOut className="w-4 h-4" />
+              Quit & Submit
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

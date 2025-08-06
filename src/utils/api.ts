@@ -259,6 +259,15 @@ export interface ExamQuestion {
   }>;
 }
 
+export interface QuestionStatus {
+  questionIndex: number;
+  questionId: string;
+  hasAnswer: boolean;
+  selectedOption: string | null;
+  isMarkedForReview: boolean;
+  timeSpent: number;
+}
+
 export interface ExamSessionData {
   sessionId: string;
   examTitle: string;
@@ -272,6 +281,7 @@ export interface ExamSessionData {
   };
   timing: ExamTiming;
   instructions: string[];
+  questionsStatus?: QuestionStatus[];
 }
 
 export interface StartExamRequest {
@@ -315,6 +325,7 @@ export interface GetCurrentSessionResponse {
   success: boolean;
   message: string;
   data: ExamSessionData & {
+    status?: string;
     progress?: {
       attempted: number;
       markedForReview: number;
@@ -341,6 +352,99 @@ export const getCurrentExamSession = async (userId: string, examDetailsId: strin
     return data;
   } catch (error) {
     console.error('Error getting current exam session:', error);
+    throw error;
+  }
+};
+
+export interface ResumeExamRequest {
+  sessionId: string;
+}
+
+export interface ResumeExamResponse {
+  success: boolean;
+  message: string;
+  data: {
+    sessionId: string;
+    status: string;
+    examTitle: string;
+    currentQuestion: {
+      index: number;
+      question: ExamQuestion;
+      userResponse: UserResponse;
+      sectionId: string;
+    };
+    timing: ExamTiming & {
+      totalPausedTime?: number;
+    };
+    navigation: NavigationData;
+    progress: {
+      totalQuestions: number;
+      attempted: number;
+      markedForReview: number;
+      skipped: number;
+      notAttempted: number;
+    };
+  };
+}
+
+export const resumeExamSession = async (request: ResumeExamRequest): Promise<ResumeExamResponse> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/paper/resume`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      credentials: 'include',
+      body: JSON.stringify(request),
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error resuming exam session:', error);
+    throw error;
+  }
+};
+
+export interface PauseExamRequest {
+  sessionId: string;
+}
+
+export interface PauseExamResponse {
+  success: boolean;
+  message: string;
+  data: {
+    sessionId: string;
+    status: string;
+    pausedAt: string;
+  };
+}
+
+export const pauseExamSession = async (request: PauseExamRequest): Promise<PauseExamResponse> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/paper/pause`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      credentials: 'include',
+      body: JSON.stringify(request),
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error pausing exam session:', error);
     throw error;
   }
 };
@@ -458,7 +562,7 @@ export interface AutoSaveResponse {
 
 export const autoSaveExam = async (request: AutoSaveRequest): Promise<AutoSaveResponse> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/exam/auto-save`, {
+    const response = await fetch(`${API_BASE_URL}/paper/auto-save`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
