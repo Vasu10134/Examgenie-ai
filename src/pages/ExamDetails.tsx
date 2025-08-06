@@ -156,6 +156,9 @@ const ExamDetails = () => {
   }
 
   const { exam, examSets } = examWithSets;
+
+  console.log("🚀 ~ :160 ~ exam:", exam)
+
   const groupedSets = groupExamSetsByDifficulty(examSets);
 
   return (
@@ -368,7 +371,7 @@ const ExamDetails = () => {
                       <Button 
                         className={`w-full ${colors.button} text-white`}
                         onClick={() => navigate(`/test/"f5dffec1-9f67-4271-ad62-fd2df912900f"`, { 
-                          state: { examId: examSet._id, mode: 'practice' } 
+                          state: { examId: examSet._id, mode: 'practice', timingConfig: exam.timingConfig } 
                         })}
                       >
                         ▶ Start Practice
@@ -442,7 +445,7 @@ const ExamDetails = () => {
                       <Button 
                         className={`w-full ${colors.button} text-white`}
                         onClick={() => navigate(`/test/f5dffec1-9f67-4271-ad62-fd2df912900f`, { 
-                          state: { examId: examSet._id, mode: 'practice' } 
+                          state: { examId: examSet._id, mode: 'practice', timingConfig: exam.timingConfig } 
                         })}
                       >
                         ▶ Start Practice
@@ -516,7 +519,7 @@ const ExamDetails = () => {
                       <Button 
                         className={`w-full ${colors.button} text-white`}
                         onClick={() => navigate(`/test/f5dffec1-9f67-4271-ad62-fd2df912900f`, { 
-                          state: { examId: examSet._id, mode: 'practice' } 
+                          state: { examId: examSet._id, mode: 'practice', timingConfig: exam.timingConfig } 
                         })}
                       >
                         ▶ Start Practice

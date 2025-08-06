@@ -36,6 +36,7 @@ export interface Exam {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  timingConfig?: any;
 }
 
 export interface SubCategory {
@@ -60,7 +61,9 @@ export interface DepartmentDetails {
 
 export const fetchDepartments = async (): Promise<Department[]> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/departments`);
+    const response = await fetch(`${API_BASE_URL}/departments`, {
+      credentials: 'include',
+    });
     
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
@@ -76,7 +79,9 @@ export const fetchDepartments = async (): Promise<Department[]> => {
 
 export const fetchDepartmentDetails = async (departmentId: string): Promise<DepartmentDetails> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/departments/${departmentId}/details`);
+    const response = await fetch(`${API_BASE_URL}/departments/${departmentId}/details`, {
+      credentials: 'include',
+    });
     
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
@@ -111,7 +116,9 @@ export interface ExamWithSets {
 
 export const fetchExamDetails = async (examId: string): Promise<Exam> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/exam-details/${examId}`);
+    const response = await fetch(`${API_BASE_URL}/exam-details/${examId}`, {
+      credentials: 'include',
+    });
     
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
@@ -128,8 +135,8 @@ export const fetchExamDetails = async (examId: string): Promise<Exam> => {
 export const fetchExamWithSets = async (examId: string): Promise<ExamWithSets> => {
   try {
     const [examResponse, setsResponse] = await Promise.all([
-      fetch(`${API_BASE_URL}/exam-details/${examId}`),
-      fetch(`${API_BASE_URL}/exam-details/${examId}/sets`)
+      fetch(`${API_BASE_URL}/exam-details/${examId}`, { credentials: 'include' }),
+      fetch(`${API_BASE_URL}/exam-details/${examId}/sets`, { credentials: 'include' })
     ]);
     
     if (!examResponse.ok || !setsResponse.ok) {
@@ -158,7 +165,9 @@ export interface DepartmentWithExams {
 
 export const fetchDepartmentsWithExams = async (): Promise<DepartmentWithExams[]> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/exams/departments-with-exams`);
+    const response = await fetch(`${API_BASE_URL}/exams/departments-with-exams`, {
+      credentials: 'include',
+    });
     
     if (!response.ok) {
       console.error(`API Error: ${response.status} ${response.statusText}`);
@@ -199,10 +208,305 @@ export const fetchDepartmentsWithExams = async (): Promise<DepartmentWithExams[]
   }
 };
 
+// Exam session types
+export interface ExamSection {
+  sectionId: string;
+  name: string;
+  status: 'not_started' | 'in_progress' | 'completed' | 'expired';
+  startTime: string | null;
+  endTime: string | null;
+  durationMinutes: number;
+  timeSpentSeconds: number;
+  remainingSeconds: number;
+  isActive: boolean;
+  autoSubmitted: boolean;
+  order: number;
+}
+
+export interface ExamTiming {
+  type: 'section-based' | 'overall';
+  startTime: string;
+  expectedEndTime: string;
+  lastActivityTime: string;
+  totalDurationMinutes: number;
+  sections?: ExamSection[];
+  overall?: {
+    durationMinutes: number;
+    timeSpentSeconds: number;
+    remainingSeconds: number;
+    isActive: boolean;
+  };
+}
+
+export interface ExamQuestion {
+  _id: string;
+  question_id: string;
+  domain: string;
+  task: string;
+  question: string;
+  options: string[];
+  correct_answer: string;
+  explanation: string;
+  difficulty: string;
+  points: number;
+  aws_services?: string[];
+  tags?: string[];
+  option_explanations?: Array<{
+    _id: string;
+    option: string;
+    explanation: string;
+    is_correct: boolean;
+  }>;
+}
+
+export interface ExamSessionData {
+  sessionId: string;
+  examTitle: string;
+  totalQuestions: number;
+  durationMinutes: number;
+  timingType: 'section-based' | 'overall';
+  currentQuestion: {
+    index: number;
+    question: ExamQuestion;
+    sectionId: string;
+  };
+  timing: ExamTiming;
+  instructions: string[];
+}
+
+export interface StartExamRequest {
+  userId: string;
+  examDetailsId: string;
+  examPaperId: string;
+  location?: string;
+}
+
+export interface StartExamResponse {
+  success: boolean;
+  message: string;
+  data: ExamSessionData;
+}
+
+export const startExamSession = async (request: StartExamRequest): Promise<StartExamResponse> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/paper/start`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      credentials: 'include',
+      body: JSON.stringify(request),
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error starting exam session:', error);
+    throw error;
+  }
+};
+
+export interface GetCurrentSessionResponse {
+  success: boolean;
+  message: string;
+  data: ExamSessionData & {
+    progress?: {
+      attempted: number;
+      markedForReview: number;
+      totalQuestions: number;
+    };
+  };
+}
+
+export const getCurrentExamSession = async (userId: string, examDetailsId: string): Promise<GetCurrentSessionResponse> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/paper/current/${userId}/${examDetailsId}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error getting current exam session:', error);
+    throw error;
+  }
+};
+
+// Navigation API interfaces
+export interface NavigationRequest {
+  sessionId: string;
+  questionIndex: number;
+  timeSpentOnCurrent: number;
+  currentQuestionId: string;
+  selectedOption: string;
+}
+
+export interface UserResponse {
+  selectedOption: string | null;
+  isMarkedForReview: boolean;
+  isSkipped: boolean;
+  timeSpent: number;
+}
+
+export interface NavigationData {
+  currentQuestionIndex: number;
+  currentSectionId: string;
+  visitedQuestions: number[];
+  bookmarkedQuestions: number[];
+  questionSequence: any[];
+}
+
+export interface NavigationTiming {
+  remainingTime: number;
+  currentSection: string;
+}
+
+export interface NavigationResponse {
+  success: boolean;
+  message: string;
+  data: {
+    questionIndex: number;
+    question: ExamQuestion;
+    userResponse: UserResponse;
+    navigation: NavigationData;
+    timing: NavigationTiming;
+  };
+}
+
+export const navigateToQuestion = async (request: NavigationRequest): Promise<NavigationResponse> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/paper/navigate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      credentials: 'include',
+      body: JSON.stringify(request),
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error navigating to question:', error);
+    throw error;
+  }
+};
+
+export interface SubmitExamRequest {
+  sessionId: string;
+  submissionType?: 'user_submitted' | 'auto_submitted';
+}
+
+export interface SubmitExamResponse {
+  success: boolean;
+  message: string;
+  data: {
+    sessionId: string;
+    submissionType: string;
+    finalScore: number;
+    percentage: number;
+    isPassed: boolean;
+    completedAt: string;
+    resultId: string;
+  };
+}
+
+// Auto-save API interfaces
+export interface AutoSaveRequest {
+  sessionId: string;
+  currentResponses: {
+    questionId: string;
+    selectedOption: string;
+    isMarkedForReview?: boolean;
+    timeSpent: number;
+  }[];
+  navigationState: {
+    currentQuestionIndex: number;
+    visitedQuestions: number[];
+  };
+  timeSpentData: { [key: string]: number };
+}
+
+export interface AutoSaveResponse {
+  success: boolean;
+  message: string;
+  data: {
+    savedResponses: number;
+    autoSaveCount: number;
+    lastSaved: string;
+    remainingTime: number;
+  };
+}
+
+export const autoSaveExam = async (request: AutoSaveRequest): Promise<AutoSaveResponse> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/exam/auto-save`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      credentials: 'include',
+      body: JSON.stringify(request),
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+    }
+    
+    return await response.json();
+  } catch (error) {
+    console.error('Auto-save error:', error);
+    throw error;
+  }
+};
+
+export const submitExam = async (request: SubmitExamRequest): Promise<SubmitExamResponse> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/paper/submit`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      credentials: 'include',
+      body: JSON.stringify(request),
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error submitting exam:', error);
+    throw error;
+  }
+};
+
 // Temporary function to generate mock exam sets until API is ready
 const generateMockExamSets = (examId: string): ExamSet[] => [
   {
-    _id: `${examId}_easy_1`,
+    _id: examId,
     name: "Basic Concepts",
     description: "Fundamental concepts and basic problems",
     difficulty: "Easy",
@@ -215,7 +519,7 @@ const generateMockExamSets = (examId: string): ExamSet[] => [
     updatedAt: new Date().toISOString()
   },
   {
-    _id: `${examId}_easy_2`,
+    _id: examId,
     name: "Practice Set",
     description: "Quick practice questions for confidence building",
     difficulty: "Easy",
@@ -228,7 +532,7 @@ const generateMockExamSets = (examId: string): ExamSet[] => [
     updatedAt: new Date().toISOString()
   },
   {
-    _id: `${examId}_medium_1`,
+    _id: examId,
     name: "Intermediate Problems",
     description: "Standard difficulty questions with practical applications",
     difficulty: "Medium",
@@ -241,7 +545,7 @@ const generateMockExamSets = (examId: string): ExamSet[] => [
     updatedAt: new Date().toISOString()
   },
   {
-    _id: `${examId}_medium_2`,
+    _id: examId,
     name: "Mock Test 1",
     description: "Full-length mock test simulating real exam conditions",
     difficulty: "Medium",
@@ -254,7 +558,7 @@ const generateMockExamSets = (examId: string): ExamSet[] => [
     updatedAt: new Date().toISOString()
   },
   {
-    _id: `${examId}_hard_1`,
+    _id: examId,
     name: "Advanced Applications",
     description: "Complex problems requiring deep understanding",
     difficulty: "Hard",
@@ -267,7 +571,7 @@ const generateMockExamSets = (examId: string): ExamSet[] => [
     updatedAt: new Date().toISOString()
   },
   {
-    _id: `${examId}_hard_2`,
+    _id: examId,
     name: "Final Assessment",
     description: "Comprehensive test covering all advanced topics",
     difficulty: "Hard",
