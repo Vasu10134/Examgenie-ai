@@ -139,6 +139,18 @@ const TestInterface = () => {
     return String.fromCharCode(65 + optionIndex); // 65 is ASCII for 'A'
   };
 
+  // Helper function to get full option text from letter (A, B, C, D)
+  const getOptionTextFromLetter = (letter: string, options: string[]): string => {
+    if (!letter || !options) return '';
+    
+    const optionIndex = letter.charCodeAt(0) - 65; // 65 is ASCII for 'A'
+    if (optionIndex >= 0 && optionIndex < options.length) {
+      return options[optionIndex];
+    }
+    
+    return '';
+  };
+
   const performAutoSave = async () => {
     if (!examSession?.sessionId || !currentQuestionData) return;
     
@@ -172,6 +184,38 @@ const TestInterface = () => {
     }
   };
 
+  const loadCurrentQuestionState = async (sessionId: string, questionIndex: number) => {
+    try {
+      const navigationRequest: NavigationRequest = {
+        sessionId,
+        questionIndex,
+        timeSpentOnCurrent: 0,
+        currentQuestionId: '',
+        selectedOption: ''
+      };
+      
+      const response = await navigateToQuestion(navigationRequest);
+      
+      if (response.success && response.data.userResponse?.selectedOption && response.data.question?.options) {
+        const fullOptionText = getOptionTextFromLetter(response.data.userResponse.selectedOption, response.data.question.options);
+        if (fullOptionText) {
+          setAnswers(prev => ({
+            ...prev,
+            [questionIndex]: fullOptionText
+          }));
+        }
+        
+        // Update flagged questions state if marked for review
+        if (response.data.userResponse.isMarkedForReview) {
+          setFlaggedQuestions(prev => new Set([...prev, questionIndex]));
+        }
+      }
+    } catch (error) {
+      console.error('Error loading current question state:', error);
+      // Don't throw error, just log - this is not critical for exam functioning
+    }
+  };
+
   const loadExamInterface = (sessionData: any) => {
     setExamSession(sessionData);
     
@@ -180,6 +224,13 @@ const TestInterface = () => {
     
     // Initialize question start time for time tracking
     setQuestionStartTime(Date.now());
+    
+    // Load previously selected answers and flags when resuming session
+    // We need to fetch the current question's userResponse to get the selected option
+    if (sessionData.currentQuestion?.question?.options) {
+      // The sessionData should contain userResponse, but if not, we'll get it via navigation API
+      loadCurrentQuestionState(sessionData.sessionId, sessionData.currentQuestion.index);
+    }
     
     // Initialize timing based on session data
     if (sessionData.timingType === 'section-based' && sessionData.timing.sections) {
@@ -416,6 +467,35 @@ const TestInterface = () => {
         setShowExplanation(false);
         setQuestionStartTime(Date.now());
         
+        // Update answers state with the user's previous response if available
+        if (response.data.userResponse?.selectedOption && response.data.question?.options) {
+          const fullOptionText = getOptionTextFromLetter(response.data.userResponse.selectedOption, response.data.question.options);
+          if (fullOptionText) {
+            setAnswers(prev => ({
+              ...prev,
+              [response.data.questionIndex]: fullOptionText
+            }));
+          }
+        } else {
+          // Clear answer if no previous response
+          setAnswers(prev => {
+            const updated = { ...prev };
+            delete updated[response.data.questionIndex];
+            return updated;
+          });
+        }
+        
+        // Update flagged questions state if marked for review
+        if (response.data.userResponse?.isMarkedForReview) {
+          setFlaggedQuestions(prev => new Set([...prev, response.data.questionIndex]));
+        } else {
+          setFlaggedQuestions(prev => {
+            const updated = new Set(prev);
+            updated.delete(response.data.questionIndex);
+            return updated;
+          });
+        }
+        
         // Update timing if provided
         if (response.data.timing && response.data.timing.remainingTime) {
           if (isTestSectionBased) {
@@ -510,6 +590,35 @@ const TestInterface = () => {
         setShowExplanation(false);
         setQuestionStartTime(Date.now());
         
+        // Update answers state with the user's previous response if available
+        if (response.data.userResponse?.selectedOption && response.data.question?.options) {
+          const fullOptionText = getOptionTextFromLetter(response.data.userResponse.selectedOption, response.data.question.options);
+          if (fullOptionText) {
+            setAnswers(prev => ({
+              ...prev,
+              [response.data.questionIndex]: fullOptionText
+            }));
+          }
+        } else {
+          // Clear answer if no previous response
+          setAnswers(prev => {
+            const updated = { ...prev };
+            delete updated[response.data.questionIndex];
+            return updated;
+          });
+        }
+        
+        // Update flagged questions state if marked for review
+        if (response.data.userResponse?.isMarkedForReview) {
+          setFlaggedQuestions(prev => new Set([...prev, response.data.questionIndex]));
+        } else {
+          setFlaggedQuestions(prev => {
+            const updated = new Set(prev);
+            updated.delete(response.data.questionIndex);
+            return updated;
+          });
+        }
+        
         // Update timing if provided
         if (response.data.timing && response.data.timing.remainingTime) {
           if (isTestSectionBased) {
@@ -587,6 +696,35 @@ const TestInterface = () => {
         setCurrentQuestion(response.data.questionIndex);
         setShowExplanation(false);
         setQuestionStartTime(Date.now());
+        
+        // Update answers state with the user's previous response if available
+        if (response.data.userResponse?.selectedOption && response.data.question?.options) {
+          const fullOptionText = getOptionTextFromLetter(response.data.userResponse.selectedOption, response.data.question.options);
+          if (fullOptionText) {
+            setAnswers(prev => ({
+              ...prev,
+              [response.data.questionIndex]: fullOptionText
+            }));
+          }
+        } else {
+          // Clear answer if no previous response
+          setAnswers(prev => {
+            const updated = { ...prev };
+            delete updated[response.data.questionIndex];
+            return updated;
+          });
+        }
+        
+        // Update flagged questions state if marked for review
+        if (response.data.userResponse?.isMarkedForReview) {
+          setFlaggedQuestions(prev => new Set([...prev, response.data.questionIndex]));
+        } else {
+          setFlaggedQuestions(prev => {
+            const updated = new Set(prev);
+            updated.delete(response.data.questionIndex);
+            return updated;
+          });
+        }
         
         // Update timing if provided
         if (response.data.timing && response.data.timing.remainingTime) {
