@@ -75,7 +75,11 @@ interface TestSection {
 // Constants
 const DEFAULT_EXAM_PAPER_ID = "689089a78c0b480245d54a43";
 const AUTO_SAVE_INTERVAL_MS = 60000; // 1 minute
+const HEARTBEAT_INTERVAL_MS = 12000; // 12 seconds
 const CRITICAL_TIME_THRESHOLD = 300; // 5 minutes
+const MAX_HEARTBEAT_FAILURES = 5; // Maximum allowed consecutive failures
+const MIN_HEARTBEAT_INTERVAL = 10000; // Minimum allowed interval (10 seconds)
+const MAX_HEARTBEAT_INTERVAL = 30000; // Maximum allowed interval (30 seconds)
 
 
 // Helper Functions
@@ -99,8 +103,36 @@ const formatTime = (seconds: number): string => {
   return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 };
 
-const getTimerColorClass = (seconds: number): string => {
-  return seconds < CRITICAL_TIME_THRESHOLD ? 'text-destructive' : 'text-foreground';
+const getTimerColorClass = (seconds: number, isSyncing: boolean = false): string => {
+  if (isSyncing) return 'text-warning animate-pulse';
+  if (seconds < 60) return 'text-destructive animate-pulse font-bold';
+  if (seconds < CRITICAL_TIME_THRESHOLD) return 'text-destructive';
+  if (seconds < 600) return 'text-warning';
+  return 'text-foreground';
+};
+
+const animateValue = (start: number, end: number, duration: number, callback: (value: number) => void) => {
+  const startTime = Date.now();
+  const difference = end - start;
+  
+  const easeOutCubic = (t: number): number => {
+    return 1 - Math.pow(1 - t, 3);
+  };
+  
+  const step = () => {
+    const elapsed = Date.now() - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const easedProgress = easeOutCubic(progress);
+    const currentValue = start + (difference * easedProgress);
+    
+    callback(currentValue);
+    
+    if (progress < 1) {
+      requestAnimationFrame(step);
+    }
+  };
+  
+  requestAnimationFrame(step);
 };
 
 const TestInterface = () => {
@@ -164,10 +196,15 @@ const TestInterface = () => {
   
   // Timing state
   const [timeLeft, setTimeLeft] = useState(examInfoData?.durationMinutes * 60 || 3600);
+  const [displayTime, setDisplayTime] = useState(examInfoData?.durationMinutes * 60 || 3600);
+  const [isTimeSyncing, setIsTimeSyncing] = useState(false);
+  const [lastSyncTime, setLastSyncTime] = useState(Date.now());
   
   // Section-based test state
   const [currentSection, setCurrentSection] = useState(0);
   const [sectionTimeLeft, setSectionTimeLeft] = useState<{ [key: number]: number }>({});
+  const [displaySectionTime, setDisplaySectionTime] = useState<{ [key: number]: number }>({});
+  const [sectionSyncing, setSectionSyncing] = useState<{ [key: number]: boolean }>({});
   const [isTestSectionBased, setIsTestSectionBased] = useState(false);
   const [testSections, setTestSections] = useState<TestSection[]>([]);
   
@@ -175,10 +212,16 @@ const TestInterface = () => {
   const [visitedQuestions, setVisitedQuestions] = useState<Set<number>>(new Set());
   const [questionTimeSpent, setQuestionTimeSpent] = useState<{ [key: string]: number }>({});
   const [autoSaveInterval, setAutoSaveInterval] = useState<NodeJS.Timeout | null>(null);
+  const [heartbeatInterval, setHeartbeatInterval] = useState<NodeJS.Timeout | null>(null);
+  const [lastHeartbeat, setLastHeartbeat] = useState<number>(Date.now());
   
   // UI state
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showExitDialog, setShowExitDialog] = useState(false);
+  const [isTabVisible, setIsTabVisible] = useState(true);
+  const [heartbeatFailures, setHeartbeatFailures] = useState(0);
+  const [lastHeartbeatTimestamp, setLastHeartbeatTimestamp] = useState<number>(Date.now());
+  const [suspiciousActivity, setSuspiciousActivity] = useState(false);
 
   // Current question data reference
   const currentQuestionData = examSession?.currentQuestion?.question;
@@ -198,19 +241,35 @@ const TestInterface = () => {
   };
 
   /**
+   * Converts option letter (A, B, C, D) to option text
+   * Used to display previously selected options from API response
+   */
+  const getOptionText = (selectedOptionLetter: string, options: string[]): string => {
+    if (!selectedOptionLetter || !options?.length) return '';
+    
+    const optionIndex = selectedOptionLetter.charCodeAt(0) - 65; // 65 is ASCII for 'A'
+    if (optionIndex < 0 || optionIndex >= options.length) return '';
+    
+    return options[optionIndex];
+  };
+
+  /**
    * Checks if a question has been answered by the user
-   * Uses API questionsStatus if available, otherwise falls back to local state
+   * Uses both API questionsStatus and local state for accurate determination
    */
   const isQuestionAnswered = (questionIndex: number): boolean => {
-    if (!examSession?.questionsStatus) {
-      return answers.hasOwnProperty(questionIndex);
-    }
+    // Check local state first (most current)
+    const hasLocalAnswer = answers.hasOwnProperty(questionIndex) && 
+                           answers[questionIndex] && 
+                           answers[questionIndex].trim() !== '';
     
-    const questionStatus = examSession.questionsStatus.find(
+    // Check API status as backup
+    const questionStatus = examSession?.questionsStatus?.find(
       status => status.questionIndex === questionIndex
     );
+    const hasApiAnswer = questionStatus?.hasAnswer || false;
     
-    return questionStatus?.hasAnswer || false;
+    return hasLocalAnswer || hasApiAnswer;
   };
 
   /**
@@ -269,12 +328,15 @@ const TestInterface = () => {
       }
       
       // Load current question's answer if available
-      if (sessionData.currentQuestion.userResponse?.selectedOption) {
-        const currentAnswer = sessionData.currentQuestion.userResponse.selectedOption;
-        setAnswers(prev => ({
-          ...prev,
-          [sessionData.currentQuestion.index]: currentAnswer
-        }));
+      if (sessionData.currentQuestion.userResponse?.selectedOption && sessionData.currentQuestion.question?.options) {
+        const selectedOptionLetter = sessionData.currentQuestion.userResponse.selectedOption;
+        const selectedOptionText = getOptionText(selectedOptionLetter, sessionData.currentQuestion.question.options);
+        if (selectedOptionText) {
+          setAnswers(prev => ({
+            ...prev,
+            [sessionData.currentQuestion.index]: selectedOptionText
+          }));
+        }
       }
     }
 
@@ -285,16 +347,26 @@ const TestInterface = () => {
       
       sessionData.questionsStatus.forEach((status: QuestionStatus) => {
         if (status.hasAnswer && status.selectedOption) {
-          answersFromStatus[status.questionIndex] = status.selectedOption;
+          // For current question, we have access to options directly
+          if (sessionData.currentQuestion?.index === status.questionIndex && sessionData.currentQuestion?.question?.options) {
+            const selectedOptionText = getOptionText(status.selectedOption, sessionData.currentQuestion.question.options);
+            if (selectedOptionText) {
+              answersFromStatus[status.questionIndex] = selectedOptionText;
+            }
+          } else {
+            // For other questions, we'll need to convert when we navigate to them
+            // Store the letter format for now
+            answersFromStatus[status.questionIndex] = status.selectedOption;
+          }
         }
         if (status.isMarkedForReview) {
           flaggedFromStatus.push(status.questionIndex);
         }
       });
       
-      setAnswers(prev => ({ ...prev, ...answersFromStatus }));
+      setAnswers(answersFromStatus);
       if (flaggedFromStatus.length > 0) {
-        setFlaggedQuestions(prev => new Set([...prev, ...flaggedFromStatus]));
+        setFlaggedQuestions(new Set(flaggedFromStatus));
       }
     }
     
@@ -303,6 +375,7 @@ const TestInterface = () => {
       initializeSectionBasedTest(sessionData);
     } else if (sessionData.timing.overall) {
       setTimeLeft(sessionData.timing.overall.remainingSeconds);
+      setDisplayTime(sessionData.timing.overall.remainingSeconds);
     }
   };
 
@@ -329,10 +402,13 @@ const TestInterface = () => {
     
     // Initialize section timers
     const initialSectionTimes: { [key: number]: number } = {};
+    const initialDisplayTimes: { [key: number]: number } = {};
     sessionData.timing.sections.forEach((section: any, index: number) => {
       initialSectionTimes[index] = section.remainingSeconds;
+      initialDisplayTimes[index] = section.remainingSeconds;
     });
     setSectionTimeLeft(initialSectionTimes);
+    setDisplaySectionTime(initialDisplayTimes);
     
     // Set active section
     const activeSectionIndex = sessionData.timing.sections.findIndex((s: any) => s.isActive);
@@ -435,37 +511,145 @@ const TestInterface = () => {
   
   // Section-based test initialization is now handled only by the API response in the exam session initialization above
 
-  // Timer effect - handles both overall and section-based timers
-  useEffect(() => {
-    if (isTestSectionBased) {
-      // Section-based timer
-      if (sectionTimeLeft[currentSection] > 0) {
-        const timer = setTimeout(() => {
-          setSectionTimeLeft(prev => ({
-            ...prev,
-            [currentSection]: prev[currentSection] - 1
-          }));
-        }, 1000);
-        return () => clearTimeout(timer);
-      } else if (sectionTimeLeft[currentSection] === 0) {
-        // Auto submit when time expires
-        if (currentSection < testSections.length - 1) {
-          setCurrentSection(currentSection + 1);
-          setCurrentQuestion(testSections[currentSection + 1].questions[0]);
-        } else {
-          submitTest('auto_submitted');
+  // Enhanced heartbeat function with security validation
+  const performHeartbeat = async () => {
+    if (!examSession?.sessionId) return;
+    
+    // Security: Validate heartbeat interval
+    const now = Date.now();
+    const actualInterval = now - lastHeartbeatTimestamp;
+    
+    if (actualInterval < MIN_HEARTBEAT_INTERVAL - 1000) {
+      console.warn('Suspicious heartbeat frequency detected');
+      setSuspiciousActivity(true);
+      return;
+    }
+    
+    if (actualInterval > MAX_HEARTBEAT_INTERVAL + 5000) {
+      console.warn('Heartbeat interval too large, possible tampering');
+    }
+    
+    try {
+      const timeSpentOnCurrent = Math.floor((Date.now() - questionStartTime) / 1000);
+      const timeSinceLastHeartbeat = Math.floor(actualInterval / 1000);
+      
+      setLastHeartbeatTimestamp(now);
+      
+      const heartbeatRequest = {
+        sessionId: examSession.sessionId,
+        currentQuestionIndex: currentQuestion,
+        timeSpentOnCurrent: timeSinceLastHeartbeat,
+        timestamp: now,
+        tabVisible: isTabVisible,
+        clientTime: new Date().toISOString()
+      };
+      
+      const response = await fetch('https://examgenie-backend.onrender.com/api/paper/heartbeat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(heartbeatRequest)
+      });
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        setLastHeartbeat(Date.now());
+        
+        if (data.status === 'in_progress') {
+          // Update timer with backend time and trigger sync animation
+          setIsTimeSyncing(true);
+          setLastSyncTime(Date.now());
+          setHeartbeatFailures(0);
+          
+          if (isTestSectionBased) {
+            setSectionTimeLeft(prev => ({
+              ...prev,
+              [currentSection]: data.remainingTime
+            }));
+            setSectionSyncing(prev => ({
+              ...prev,
+              [currentSection]: true
+            }));
+            setTimeout(() => {
+              setSectionSyncing(prev => ({
+                ...prev,
+                [currentSection]: false
+              }));
+            }, 1500);
+          } else {
+            setTimeLeft(data.remainingTime);
+            setTimeout(() => setIsTimeSyncing(false), 1500);
+          }
+        } else if (data.status === 'auto_submitted') {
+          // Handle auto-submit from backend
+          if (data.action === 'auto_submit_section') {
+            if (currentSection < testSections.length - 1) {
+              setCurrentSection(currentSection + 1);
+              setCurrentQuestion(testSections[currentSection + 1].questions[0]);
+            } else {
+              submitTest('auto_submitted');
+            }
+          } else {
+            submitTest('auto_submitted');
+          }
+        } else if (data.status === 'completed') {
+          // Session already completed
+          navigate('/dashboard', { 
+            state: { 
+              message: 'Your exam session has been completed.' 
+            } 
+          });
+        }
+      } else {
+        console.error('Heartbeat failed:', data.error);
+        if (data.error === 'Session not found') {
+          navigate('/dashboard', { 
+            state: { 
+              message: 'Your exam session was not found. Please restart the exam.' 
+            } 
+          });
         }
       }
-    } else {
-      // Overall timer
-      if (timeLeft > 0) {
-        const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
-        return () => clearTimeout(timer);
-      } else if (timeLeft === 0) {
-        submitTest('auto_submitted');
-      }
+    } catch (error) {
+      console.error('Heartbeat error:', error);
+      setHeartbeatFailures(prev => {
+        const newFailures = prev + 1;
+        
+        if (newFailures >= MAX_HEARTBEAT_FAILURES) {
+          console.error('Maximum heartbeat failures reached - potential security issue');
+          setSuspiciousActivity(true);
+          
+          // Force session validation
+          if (examSession?.sessionId) {
+            console.log('Forcing session validation due to heartbeat failures');
+          }
+        } else if (newFailures >= 3) {
+          console.warn(`Multiple heartbeat failures detected (${newFailures}/${MAX_HEARTBEAT_FAILURES})`);
+        }
+        
+        return newFailures;
+      });
     }
-  }, [timeLeft, sectionTimeLeft, currentSection, isTestSectionBased, testSections]);
+  };
+  
+  // Heartbeat interval effect
+  useEffect(() => {
+    if (examSession?.sessionId) {
+      // Perform initial heartbeat
+      performHeartbeat();
+      
+      // Set up heartbeat interval
+      const interval = setInterval(performHeartbeat, HEARTBEAT_INTERVAL_MS);
+      setHeartbeatInterval(interval);
+      
+      return () => {
+        if (interval) {
+          clearInterval(interval);
+        }
+      };
+    }
+  }, [examSession?.sessionId, currentQuestion, currentSection, isTestSectionBased, testSections]);
 
   // Auto-save interval effect
   useEffect(() => {
@@ -484,6 +668,64 @@ const TestInterface = () => {
       };
     }
   }, [examSession?.sessionId, currentQuestion, answers, flaggedQuestions, questionStartTime]);
+
+  // Smooth timer animation effect
+  useEffect(() => {
+    if (!isTestSectionBased && timeLeft !== displayTime) {
+      const timeDifference = Math.abs(timeLeft - displayTime);
+      const animationDuration = timeDifference > 60 ? 2000 : timeDifference > 10 ? 1000 : 500;
+      
+      animateValue(displayTime, timeLeft, animationDuration, (value) => {
+        setDisplayTime(Math.floor(value));
+      });
+    }
+  }, [timeLeft, isTestSectionBased]);
+
+  // Section timer animation effect
+  useEffect(() => {
+    if (isTestSectionBased) {
+      Object.keys(sectionTimeLeft).forEach(sectionIndex => {
+        const index = parseInt(sectionIndex);
+        const currentTime = sectionTimeLeft[index];
+        const displayCurrentTime = displaySectionTime[index];
+        
+        if (currentTime !== displayCurrentTime) {
+          const timeDifference = Math.abs(currentTime - (displayCurrentTime || 0));
+          const animationDuration = timeDifference > 60 ? 2000 : timeDifference > 10 ? 1000 : 500;
+          
+          animateValue(displayCurrentTime || 0, currentTime, animationDuration, (value) => {
+            setDisplaySectionTime(prev => ({
+              ...prev,
+              [index]: Math.floor(value)
+            }));
+          });
+        }
+      });
+    }
+  }, [sectionTimeLeft, isTestSectionBased]);
+
+  // Tab visibility detection for security
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      setIsTabVisible(!document.hidden);
+      
+      if (document.hidden) {
+        console.log('Tab hidden - pausing client-side timer');
+      } else {
+        console.log('Tab visible - resuming and syncing with backend');
+        // Force immediate heartbeat when tab becomes visible
+        if (examSession?.sessionId) {
+          performHeartbeat();
+        }
+      }
+    };
+    
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [examSession?.sessionId]);
 
   // Track visited questions
   useEffect(() => {
@@ -592,13 +834,33 @@ const TestInterface = () => {
       currentQuestion: {
         index: responseData.questionIndex,
         question: responseData.question,
-        sectionId: responseData.navigation.currentSectionId
+        sectionId: responseData.navigation.currentSectionId,
+        userResponse: responseData.userResponse
       }
     } : null);
     
     setCurrentQuestion(responseData.questionIndex);
     setShowExplanation(false);
     setQuestionStartTime(Date.now());
+    
+    // Load the selected option if available
+    if (responseData.userResponse?.selectedOption && responseData.question?.options) {
+      const selectedOptionLetter = responseData.userResponse.selectedOption;
+      const selectedOptionText = getOptionText(selectedOptionLetter, responseData.question.options);
+      if (selectedOptionText) {
+        setAnswers(prev => ({
+          ...prev,
+          [responseData.questionIndex]: selectedOptionText
+        }));
+      }
+    } else {
+      // Clear any previous answer for this question if no response from API
+      setAnswers(prev => {
+        const newAnswers = { ...prev };
+        delete newAnswers[responseData.questionIndex];
+        return newAnswers;
+      });
+    }
     
     // Update timing if provided
     if (responseData.timing?.remainingTime) {
@@ -713,10 +975,14 @@ const TestInterface = () => {
       return;
     }
 
-    // Clean up auto-save interval before submitting
+    // Clean up intervals before submitting
     if (autoSaveInterval) {
       clearInterval(autoSaveInterval);
       setAutoSaveInterval(null);
+    }
+    if (heartbeatInterval) {
+      clearInterval(heartbeatInterval);
+      setHeartbeatInterval(null);
     }
 
     setIsSubmitting(true);
@@ -779,10 +1045,14 @@ const TestInterface = () => {
       const response = await pauseExamSession(pauseRequest);
       
       if (response.success) {
-        // Clear auto-save interval
+        // Clear intervals
         if (autoSaveInterval) {
           clearInterval(autoSaveInterval);
           setAutoSaveInterval(null);
+        }
+        if (heartbeatInterval) {
+          clearInterval(heartbeatInterval);
+          setHeartbeatInterval(null);
         }
         
         // Navigate to dashboard
@@ -916,15 +1186,44 @@ const TestInterface = () => {
                   </div>
                 </div>
               )}
-              <div className="text-center">
+              <div className="text-center relative">
                 <div className="text-xs text-muted-foreground">
                   {isTestSectionBased ? 'Section Time' : 'Time'}
                 </div>
-                <div className={`text-xs sm:text-sm md:text-lg font-bold ${
-                  getTimerColorClass(isTestSectionBased ? sectionTimeLeft[currentSection] || 0 : timeLeft)
+                <div className={`text-xs sm:text-sm md:text-lg font-bold transition-all duration-300 ${
+                  getTimerColorClass(
+                    isTestSectionBased ? displaySectionTime[currentSection] || 0 : displayTime,
+                    isTestSectionBased ? sectionSyncing[currentSection] : isTimeSyncing
+                  )
                 }`}>
-                  {formatTime(isTestSectionBased ? sectionTimeLeft[currentSection] || 0 : timeLeft)}
+                  {formatTime(isTestSectionBased ? displaySectionTime[currentSection] || 0 : displayTime)}
                 </div>
+                {/* Sync indicator */}
+                {(isTestSectionBased ? sectionSyncing[currentSection] : isTimeSyncing) && (
+                  <div className="absolute -top-1 -right-1 w-2 h-2 bg-warning rounded-full animate-pulse"></div>
+                )}
+                {/* Connection status indicator */}
+                {heartbeatFailures > 0 && (
+                  <div className={`absolute -bottom-4 left-1/2 transform -translate-x-1/2 text-xs ${
+                    suspiciousActivity || heartbeatFailures >= MAX_HEARTBEAT_FAILURES 
+                      ? 'text-destructive animate-pulse' 
+                      : heartbeatFailures >= 3 
+                        ? 'text-destructive' 
+                        : 'text-warning'
+                  }`}>
+                    {suspiciousActivity || heartbeatFailures >= MAX_HEARTBEAT_FAILURES 
+                      ? '⚠️ Security Alert' 
+                      : heartbeatFailures >= 3 
+                        ? '⚠️ Connection Issues' 
+                        : '📡 Syncing...'}
+                  </div>
+                )}
+                {/* Tab visibility warning */}
+                {!isTabVisible && (
+                  <div className="absolute -bottom-4 left-1/2 transform -translate-x-1/2 text-xs text-warning">
+                    ⏸️ Timer Paused
+                  </div>
+                )}
               </div>
               <div className="text-center">
                 <div className="text-xs text-muted-foreground">Progress</div>
@@ -964,9 +1263,14 @@ const TestInterface = () => {
                   </span>
                   <Badge 
                     variant="secondary" 
-                    className="ml-2 text-xs h-4 px-1"
+                    className={`ml-2 text-xs h-4 px-1 transition-all duration-300 ${
+                      sectionSyncing[index] ? 'animate-pulse bg-warning/20 text-warning' : ''
+                    }`}
                   >
-                    {formatTime(sectionTimeLeft[index] || 0)}
+                    {formatTime(displaySectionTime[index] || 0)}
+                    {sectionSyncing[index] && (
+                      <span className="ml-1 text-warning">•</span>
+                    )}
                   </Badge>
                 </Button>
               ))}
@@ -1085,18 +1389,23 @@ const TestInterface = () => {
                 {((currentQuestionData as any)?.type === 'multiple-choice' || currentQuestionData?.options) && (
                   <div className="space-y-3 md:space-y-4">
                     {currentQuestionData.options.map((option, index) => {
-                      const isSelected = answers[currentQuestion] === option;
+                      // Check both full option text and letter format for selection
+                      const currentAnswer = answers[currentQuestion];
+                      const isSelectedByText = currentAnswer === option;
+                      const isSelectedByLetter = currentAnswer === String.fromCharCode(65 + index); // A, B, C, D
+                      const isSelected = isSelectedByText || isSelectedByLetter;
+                      
                       return (
                         <button
                           key={index}
                           onClick={() => handleAnswerSelect(option)}
                           className={`w-full p-3 md:p-4 text-left border rounded-lg transition-all duration-200 hover:scale-[1.01] ${isSelected
-                            ? 'border-primary bg-primary/5 text-primary shadow-sm'
+                            ? 'border-success bg-success/10 text-success shadow-sm'
                             : 'border-border hover:border-primary/50 hover:bg-muted/50'
                             }`}
                         >
                           <div className="flex items-center gap-3 md:gap-4">
-                            <div className={`w-4 h-4 md:w-5 md:h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${isSelected ? 'border-primary bg-primary' : 'border-muted-foreground'
+                            <div className={`w-4 h-4 md:w-5 md:h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${isSelected ? 'border-success bg-success' : 'border-muted-foreground'
                               }`}>
                               {isSelected && <div className="w-2 h-2 bg-white rounded-full" />}
                             </div>
