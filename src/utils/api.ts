@@ -551,8 +551,10 @@ export interface AutoSaveRequest {
 
 export interface AutoSaveResponse {
   success: boolean;
-  message: string;
-  data: {
+  message?: string;
+  error?: string;
+  action?: 'auto_submit_section' | 'auto_submit_test';
+  data?: {
     savedResponses: number;
     autoSaveCount: number;
     lastSaved: string;
@@ -571,12 +573,18 @@ export const autoSaveExam = async (request: AutoSaveRequest): Promise<AutoSaveRe
       body: JSON.stringify(request),
     });
     
+    const data = await response.json();
+    
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+      // Return the error data as AutoSaveResponse for proper handling
+      return {
+        success: false,
+        error: data.error || data.message || `HTTP error! status: ${response.status}`,
+        action: data.action
+      };
     }
     
-    return await response.json();
+    return data;
   } catch (error) {
     console.error('Auto-save error:', error);
     throw error;
@@ -605,6 +613,110 @@ export const submitExam = async (request: SubmitExamRequest): Promise<SubmitExam
     console.error('Error submitting exam:', error);
     throw error;
   }
+};
+
+// Section choice and question handling utilities
+export interface SectionChoiceRequest {
+  sessionId: string;
+  selectedSectionId: string;
+}
+
+export interface SectionChoiceResponse {
+  success: boolean;
+  message: string;
+  data: {
+    sessionId: string;
+    currentQuestion: {
+      index: number;
+      question: ExamQuestion;
+      sectionId: string;
+    };
+    timing: ExamTiming;
+    progress: {
+      totalQuestions: number;
+      attempted: number;
+      markedForReview: number;
+    };
+  };
+}
+
+export const selectExamSection = async (request: SectionChoiceRequest): Promise<SectionChoiceResponse> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/paper/select-section`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      credentials: 'include',
+      body: JSON.stringify(request),
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error selecting exam section:', error);
+    throw error;
+  }
+};
+
+// Utility functions for handling different exam scenarios
+export const isFixedSectionExam = (examData: StartExamResponse): boolean => {
+  return examData.data.currentQuestion !== undefined && examData.data.currentQuestion !== null;
+};
+
+export const isUserSectionChoiceExam = (examData: StartExamResponse): boolean => {
+  return !examData.data.currentQuestion && 
+         examData.data.timing.sections && 
+         examData.data.timing.sections.length > 0 &&
+         examData.data.timing.sections.every(section => section.status === 'not_started');
+};
+
+export const getAvailableSections = (examData: StartExamResponse): ExamSection[] => {
+  if (!examData.data.timing.sections) return [];
+  return examData.data.timing.sections.filter(section => section.status === 'not_started');
+};
+
+export const getCurrentActiveSection = (examData: StartExamResponse | GetCurrentSessionResponse): ExamSection | null => {
+  if (!examData.data.timing.sections) return null;
+  return examData.data.timing.sections.find(section => section.isActive) || null;
+};
+
+export const handleExamStartScenario = async (examData: StartExamResponse) => {
+  if (isFixedSectionExam(examData)) {
+    // Scenario 1: Fixed section with current question loaded
+    return {
+      type: 'fixed-section',
+      needsSectionSelection: false,
+      currentQuestion: examData.data.currentQuestion,
+      activeSection: getCurrentActiveSection(examData),
+      availableSections: []
+    };
+  } 
+  
+  if (isUserSectionChoiceExam(examData)) {
+    // Scenario 2: User needs to choose section first
+    return {
+      type: 'user-choice',
+      needsSectionSelection: true,
+      currentQuestion: null,
+      activeSection: null,
+      availableSections: getAvailableSections(examData)
+    };
+  }
+  
+  // Fallback case
+  return {
+    type: 'unknown',
+    needsSectionSelection: false,
+    currentQuestion: examData.data.currentQuestion || null,
+    activeSection: getCurrentActiveSection(examData),
+    availableSections: getAvailableSections(examData)
+  };
 };
 
 // Temporary function to generate mock exam sets until API is ready
