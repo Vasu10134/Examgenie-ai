@@ -44,7 +44,9 @@ import {
   resumeExamSession, 
   ResumeExamRequest, 
   pauseExamSession, 
-  PauseExamRequest 
+  PauseExamRequest,
+  sectionTransition,
+  SectionTransitionRequest 
 } from "@/utils/api";
 
 // Components
@@ -78,11 +80,11 @@ interface TestSection {
 // Constants
 const DEFAULT_EXAM_PAPER_ID = "689089a78c0b480245d54a43";
 const AUTO_SAVE_INTERVAL_MS = 60000; // 1 minute
-const HEARTBEAT_INTERVAL_MS = 12000; // 12 seconds
+const HEARTBEAT_INTERVAL_MS = 15000; // 15 seconds - reduced frequency for better server performance
 const CRITICAL_TIME_THRESHOLD = 300; // 5 minutes
-const MAX_HEARTBEAT_FAILURES = 5; // Maximum allowed consecutive failures
-const MIN_HEARTBEAT_INTERVAL = 10000; // Minimum allowed interval (10 seconds)
-const MAX_HEARTBEAT_INTERVAL = 30000; // Maximum allowed interval (30 seconds)
+const MAX_HEARTBEAT_FAILURES = 3; // Reduced for faster failure detection
+const MIN_HEARTBEAT_INTERVAL = 12000; // Minimum allowed interval (12 seconds) - more lenient
+const MAX_HEARTBEAT_INTERVAL = 60000; // Maximum allowed interval (60 seconds) - more lenient
 
 
 // Helper Functions
@@ -201,6 +203,8 @@ const TestInterface = () => {
   const [showSectionSelector, setShowSectionSelector] = useState(false);
   const [sectionSelectLoading, setSectionSelectLoading] = useState(false);
   const [isSectionTransitioning, setIsSectionTransitioning] = useState(false);
+  const [networkLatency, setNetworkLatency] = useState<number>(0);
+  const [clockOffset, setClockOffset] = useState<number>(0);
 
   // Current question data reference
   const currentQuestionData = examSession?.currentQuestion?.question;
@@ -515,25 +519,26 @@ const TestInterface = () => {
   
   // Section-based test initialization is now handled only by the API response in the exam session initialization above
 
-  // Enhanced heartbeat function with security validation
+  // Enhanced heartbeat function with server-authoritative timing and network compensation
   const performHeartbeat = async () => {
     if (!examSession?.sessionId) return;
     
-    // Security: Validate heartbeat interval
+    // Security: Validate heartbeat interval with more lenient checks
     const now = Date.now();
     const actualInterval = now - lastHeartbeatTimestamp;
     
-    if (actualInterval < MIN_HEARTBEAT_INTERVAL - 1000) {
+    if (actualInterval < MIN_HEARTBEAT_INTERVAL - 2000) {
       console.warn('Suspicious heartbeat frequency detected');
       setSuspiciousActivity(true);
       return;
     }
     
-    if (actualInterval > MAX_HEARTBEAT_INTERVAL + 5000) {
+    if (actualInterval > MAX_HEARTBEAT_INTERVAL + 10000) {
       console.warn('Heartbeat interval too large, possible tampering');
     }
     
     try {
+      const requestStartTime = Date.now();
       const timeSinceLastHeartbeat = Math.floor(actualInterval / 1000);
       
       setLastHeartbeatTimestamp(now);
@@ -542,9 +547,10 @@ const TestInterface = () => {
         sessionId: examSession.sessionId,
         currentQuestionIndex: currentQuestion,
         timeSpentOnCurrent: timeSinceLastHeartbeat,
-        timestamp: now,
+        timestamp: requestStartTime,
         tabVisible: isTabVisible,
-        clientTime: new Date().toISOString()
+        clientTime: new Date().toISOString(),
+        networkLatency: networkLatency
       };
       
       const response = await fetch('https://examgenie-backend.onrender.com/api/paper/heartbeat', {
@@ -554,22 +560,71 @@ const TestInterface = () => {
         body: JSON.stringify(heartbeatRequest)
       });
       
+      const responseEndTime = Date.now();
+      const roundTripLatency = responseEndTime - requestStartTime;
+      
+      // Update network latency with exponential smoothing
+      setNetworkLatency(prev => prev === 0 ? roundTripLatency : (prev * 0.8 + roundTripLatency * 0.2));
+      
       const data = await response.json();
       
       if (data.success) {
         setLastHeartbeat(Date.now());
+        setHeartbeatFailures(0);
+        
+        // CRITICAL: Sync with server-authoritative time
+        if (data.remainingTime !== undefined) {
+          if (isTestSectionBased) {
+            // Sync section times with server
+            if (data.sectionTimes) {
+              console.log('Heartbeat: Syncing section times from server:', data.sectionTimes);
+              console.log('Current section before sync:', currentSection);
+              setSectionTimeLeft(data.sectionTimes);
+              setDisplaySectionTime(data.sectionTimes);
+              
+              // Check if current section has expired and we need to move to next section
+              const currentSectionTime = data.sectionTimes[currentSection];
+              if (currentSectionTime === 0) {
+                console.log(`Heartbeat: Current section ${currentSection} has expired (${currentSectionTime}s), checking for next section`);
+                // Check if there's a next section with time remaining
+                const nextSectionIndex = currentSection + 1;
+                if (nextSectionIndex < Object.keys(data.sectionTimes).length) {
+                  const nextSectionTime = data.sectionTimes[nextSectionIndex];
+                  if (nextSectionTime > 0) {
+                    console.log(`Heartbeat: Moving to section ${nextSectionIndex} with ${nextSectionTime}s remaining`);
+                    moveToNextSection();
+                  }
+                }
+              } else {
+                console.log(`Heartbeat: Current section ${currentSection} has ${currentSectionTime}s remaining`);
+              }
+            }
+          } else {
+            // Sync overall time with server
+            setTimeLeft(data.remainingTime);
+            setDisplayTime(data.remainingTime);
+          }
+        }
+        
+        // Handle clock drift compensation with network latency consideration
+        if (data.clockSync && data.clockSync.drift) {
+          const adjustedDrift = data.clockSync.drift - (roundTripLatency / 2); // Compensate for network delay
+          setClockOffset(adjustedDrift);
+          
+          if (Math.abs(adjustedDrift) > 5000) {
+            console.warn(`Significant clock drift detected: ${adjustedDrift}ms (after network compensation)`);
+          }
+        }
         
         if (data.status === 'in_progress') {
-          // Only validate session - don't sync time, let timer run normally
-          setHeartbeatFailures(0);
-          console.log('Heartbeat validation successful - timer continues running normally');
+          console.log('Heartbeat validation successful - time synced with server');
           
           // Check if section time expired (remainingTime is 0 for section-based tests)
           if (isTestSectionBased && data.remainingTime === 0) {
-            console.log('Heartbeat indicates section time expired, moving to next section');
+            console.log('Server indicates section time expired, moving to next section');
             moveToNextSection();
           } else if (!isTestSectionBased && data.remainingTime === 0) {
-            console.log('Heartbeat indicates exam time expired, auto-submitting test');
+            console.log('Server indicates exam time expired, auto-submitting test');
             submitTest('auto_submitted');
           }
         } else if (data.status === 'auto_submitted') {
@@ -597,19 +652,17 @@ const TestInterface = () => {
             } 
           });
         } else if (data.action === 'choose_next_section' && data.expired_section) {
-          // Check if the expired section matches the current section
-          const currentSectionName = testSections[currentSection]?.name;
-          const expiredSectionName = data.expired_section;
+          // Server says section expired - trust server completely
+          console.log('Server indicates section expired:', data.expired_section);
           
-          console.log('Heartbeat error - expired section:', expiredSectionName, 'current section:', currentSectionName);
-          
-          // Only move to next section if the expired section is actually the current section
-          if (currentSectionName && currentSectionName.includes(expiredSectionName)) {
-            console.log('Current section has expired, moving to next section');
-            moveToNextSection();
-          } else {
-            console.log('Expired section is not the current section, staying in current section');
+          // Sync with server time (which should be 0 for expired section)
+          if (data.remainingTime !== undefined && data.sectionTimes) {
+            setSectionTimeLeft(data.sectionTimes);
+            setDisplaySectionTime(data.sectionTimes);
           }
+          
+          // Move to next section as instructed by server
+          moveToNextSection();
         }
       }
     } catch (error) {
@@ -670,15 +723,23 @@ const TestInterface = () => {
     }
   }, [examSession?.sessionId, currentQuestion, answers, flaggedQuestions, questionStartTime]);
 
-  // Normal timer countdown effect - runs independently
+  // Conservative timer countdown effect - defers to server for critical decisions
   useEffect(() => {
     let interval: NodeJS.Timeout;
     
     if (examSession?.sessionId && !isTestSectionBased && timeLeft > 0) {
       interval = setInterval(() => {
         setTimeLeft(prev => {
-          const newTime = prev - 1;
+          const newTime = Math.max(0, prev - 1);
           setDisplayTime(newTime);
+          
+          // Only trigger local auto-submit if critically low time AND tab is visible
+          if (newTime <= 0 && isTabVisible) {
+            console.log('Client timer reached 0, checking with server via heartbeat');
+            // Let the next heartbeat handle the actual decision
+            setTimeout(() => performHeartbeat(), 100);
+          }
+          
           return newTime;
         });
       }, 1000);
@@ -689,64 +750,93 @@ const TestInterface = () => {
         clearInterval(interval);
       }
     };
-  }, [examSession?.sessionId, isTestSectionBased]);
+  }, [examSession?.sessionId, isTestSectionBased, isTabVisible]);
 
-  // Section timer countdown effect - runs independently
+  // Conservative section timer countdown effect - defers to server for critical decisions
   useEffect(() => {
     let interval: NodeJS.Timeout;
     
-    if (examSession?.sessionId && isTestSectionBased && sectionTimeLeft[currentSection] > 0) {
-      interval = setInterval(() => {
-        setSectionTimeLeft(prev => {
-          const newTime = prev[currentSection] - 1;
-          const updatedTimes = {
-            ...prev,
-            [currentSection]: newTime
-          };
-          
-          setDisplaySectionTime(prevDisplay => ({
-            ...prevDisplay,
-            [currentSection]: newTime
-          }));
-          
-          // Auto-move to next section when current section time reaches 0
-          if (newTime <= 0 && !isSectionTransitioning) {
-            console.log(`Section ${currentSection} time expired, moving to next section`);
-            setTimeout(() => moveToNextSection(), 100); // Small delay to ensure state updates
-          }
-          
-          return updatedTimes;
-        });
-      }, 1000);
+    if (examSession?.sessionId && isTestSectionBased) {
+      const currentSectionTime = sectionTimeLeft[currentSection];
+      
+      // Start timer if current section has time remaining and section is valid
+      if (currentSectionTime > 0 && currentSection >= 0 && testSections[currentSection]) {
+        interval = setInterval(() => {
+          setSectionTimeLeft(prev => {
+            // Validate section still exists before updating
+            if (!prev.hasOwnProperty(currentSection)) {
+              return prev;
+            }
+            
+            const newTime = Math.max(0, prev[currentSection] - 1);
+            const updatedTimes = {
+              ...prev,
+              [currentSection]: newTime
+            };
+            
+            setDisplaySectionTime(prevDisplay => ({
+              ...prevDisplay,
+              [currentSection]: newTime
+            }));
+            
+            // Only trigger section transition if critically low time AND tab is visible
+            if (newTime <= 0 && !isSectionTransitioning && isTabVisible) {
+              console.log(`Client section ${currentSection} timer reached 0, checking with server via heartbeat`);
+              // Let the next heartbeat validate and handle the actual transition
+              setTimeout(() => performHeartbeat(), 100);
+            }
+            
+            return updatedTimes;
+          });
+        }, 1000);
+        
+        console.log(`Section timer started for section ${currentSection} with ${currentSectionTime} seconds remaining`);
+      } else {
+        console.log(`Section ${currentSection} timer not started: time=${currentSectionTime}, sectionExists=${!!testSections[currentSection]}`);
+      }
     }
     
     return () => {
       if (interval) {
         clearInterval(interval);
+        console.log(`Section timer stopped for section ${currentSection}`);
       }
     };
-  }, [examSession?.sessionId, isTestSectionBased, currentSection, isSectionTransitioning]);
+  }, [examSession?.sessionId, isTestSectionBased, currentSection, isSectionTransitioning, isTabVisible, testSections.length]);
 
-  // Tab visibility detection for security
+  // Tab visibility detection for security and time sync
   useEffect(() => {
     const handleVisibilityChange = () => {
-      setIsTabVisible(!document.hidden);
+      const isVisible = !document.hidden;
+      setIsTabVisible(isVisible);
       
       if (document.hidden) {
-        console.log('Tab hidden - pausing client-side timer');
+        console.log('Tab hidden - client timer continues but defers to server');
       } else {
-        console.log('Tab visible - resuming and syncing with backend');
-        // Force immediate heartbeat when tab becomes visible
+        console.log('Tab visible - immediately syncing with server');
+        // Force immediate heartbeat when tab becomes visible to sync time
         if (examSession?.sessionId) {
-          performHeartbeat();
+          // Small delay to ensure state is updated
+          setTimeout(() => performHeartbeat(), 100);
         }
       }
     };
     
     document.addEventListener('visibilitychange', handleVisibilityChange);
     
+    // Also handle window focus/blur for additional security
+    const handleWindowFocus = () => {
+      if (examSession?.sessionId && !document.hidden) {
+        console.log('Window focused - syncing time with server');
+        setTimeout(() => performHeartbeat(), 100);
+      }
+    };
+    
+    window.addEventListener('focus', handleWindowFocus);
+    
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleWindowFocus);
     };
   }, [examSession?.sessionId]);
 
@@ -795,10 +885,58 @@ const TestInterface = () => {
   };
 
   /**
+   * Notifies backend about section transition using centralized API
+   */
+  const notifyBackendSectionTransition = async (newSectionIndex: number, reason: 'auto_expired' | 'manual_switch' = 'auto_expired') => {
+    if (!examSession?.sessionId || !testSections[newSectionIndex]) {
+      console.error('Cannot notify backend: missing session or section data');
+      return false;
+    }
+    
+    try {
+      const sectionId = testSections[newSectionIndex].id;
+      console.log(`Notifying backend about section transition to section ${newSectionIndex}: ${sectionId} (${reason})`);
+      
+      const request: SectionTransitionRequest = {
+        sessionId: examSession.sessionId,
+        newSectionId: sectionId,
+        newSectionIndex: newSectionIndex,
+        transitionReason: reason
+      };
+      
+      const response = await sectionTransition(request);
+      
+      if (response.success) {
+        console.log('Backend notified successfully about section transition:', response.message);
+        
+        // Update timings from backend response if provided
+        if (response.sectionTimes) {
+          console.log('Updating section times from backend:', response.sectionTimes);
+          setSectionTimeLeft(response.sectionTimes);
+          setDisplaySectionTime(response.sectionTimes);
+        }
+        
+        // Update current section ID if provided
+        if (response.currentSectionId) {
+          console.log('Backend confirmed active section:', response.currentSectionId);
+        }
+        
+        return true; // Success
+      } else {
+        console.error('Backend section transition notification failed:', response.error);
+        return false; // Failure
+      }
+    } catch (error) {
+      console.error('Error notifying backend about section transition:', error);
+      return false; // Failure
+    }
+  };
+
+  /**
    * Automatically moves to the next section when current section time expires
    * If it's the last section, submits the test
    */
-  const moveToNextSection = () => {
+  const moveToNextSection = async () => {
     // Prevent multiple simultaneous transitions
     if (isSectionTransitioning) {
       console.log('Section transition already in progress, skipping');
@@ -816,13 +954,22 @@ const TestInterface = () => {
       
       setIsSectionTransitioning(true);
       
-      // Move to next section
+      // Notify backend about the section transition FIRST
+      const backendSuccess = await notifyBackendSectionTransition(nextSectionIndex, 'auto_expired');
+      
+      // Move to next section (continue even if backend call fails)
       setCurrentSection(nextSectionIndex);
       setCurrentQuestion(testSections[nextSectionIndex].questions[0]);
       setShowExplanation(false);
       setQuestionStartTime(Date.now());
       
-      console.log(`Auto-moved to section ${nextSectionIndex + 1}: ${testSections[nextSectionIndex].name}`);
+      if (backendSuccess) {
+        console.log(`Auto-moved to section ${nextSectionIndex + 1}: ${testSections[nextSectionIndex].name} (backend synced)`);
+      } else {
+        console.warn(`Auto-moved to section ${nextSectionIndex + 1}: ${testSections[nextSectionIndex].name} (backend sync failed, continuing client-side)`);
+        // Trigger a heartbeat to sync with backend
+        setTimeout(() => performHeartbeat(), 2000);
+      }
       
       // Reset transition flag after state updates
       setTimeout(() => {
@@ -839,7 +986,7 @@ const TestInterface = () => {
    * Switches to a different section in section-based tests
    * Prevents navigation to previous sections and future sections until current section time expires
    */
-  const switchToSection = (sectionIndex: number) => {
+  const switchToSection = async (sectionIndex: number) => {
     // Prevent navigation if transition is already in progress
     if (isSectionTransitioning) {
       console.log('Section transition in progress, cannot switch manually');
@@ -870,11 +1017,19 @@ const TestInterface = () => {
       
       setIsSectionTransitioning(true);
       
+      // Notify backend about manual section transition
+      const backendSuccess = await notifyBackendSectionTransition(sectionIndex, 'manual_switch');
+      
       // Allow navigation to current section or future sections (only if time expired)
       setCurrentSection(sectionIndex);
       setCurrentQuestion(testSections[sectionIndex].questions[0]);
       setShowExplanation(false);
       setQuestionStartTime(Date.now());
+      
+      if (!backendSuccess) {
+        console.warn(`Manual section switch to ${sectionIndex} - backend sync failed, triggering heartbeat`);
+        setTimeout(() => performHeartbeat(), 1000);
+      }
       
       // Reset transition flag after state updates
       setTimeout(() => {
@@ -1356,19 +1511,21 @@ const TestInterface = () => {
                   {formatTime(isTestSectionBased ? displaySectionTime[currentSection] || 0 : displayTime)}
                 </div>
                 {/* Connection status indicator */}
-                {heartbeatFailures > 0 && (
+                {(heartbeatFailures > 0 || networkLatency > 2000) && (
                   <div className={`absolute -bottom-4 left-1/2 transform -translate-x-1/2 text-xs ${
                     suspiciousActivity || heartbeatFailures >= MAX_HEARTBEAT_FAILURES 
                       ? 'text-destructive animate-pulse' 
-                      : heartbeatFailures >= 3 
+                      : heartbeatFailures >= 2 || networkLatency > 3000
                         ? 'text-destructive' 
                         : 'text-warning'
                   }`}>
                     {suspiciousActivity || heartbeatFailures >= MAX_HEARTBEAT_FAILURES 
                       ? '⚠️ Security Alert' 
-                      : heartbeatFailures >= 3 
-                        ? '⚠️ Connection Issues' 
-                        : '📡 Syncing...'}
+                      : networkLatency > 3000
+                        ? '🐌 Slow Connection'
+                        : heartbeatFailures >= 2 
+                          ? '⚠️ Connection Issues' 
+                          : '📡 Syncing...'}
                   </div>
                 )}
                 {/* Tab visibility warning */}
