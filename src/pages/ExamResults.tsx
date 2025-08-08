@@ -69,8 +69,10 @@ const ExamResults: React.FC = () => {
 
   const fetchExamResult = async () => {
     try {
-      const userId = localStorage.getItem('userId');
-      const response = await fetch(`/api/paper/result/${resultId}?userId=${userId}`);
+      const userStr = localStorage.getItem('user');
+      const user = userStr ? JSON.parse(userStr) : null;
+      const userId = user?._id;
+      const response = await fetch(`https://examgenie-backend.onrender.com/api/paper/result/${resultId}?userId=${userId}`);
       const data = await response.json();
       
       if (data.success) {
