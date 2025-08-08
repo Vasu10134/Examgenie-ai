@@ -1,12 +1,35 @@
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
+
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@/components/ui/avatar";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
 import {
   BarChart3,
   Clock,
@@ -44,10 +67,33 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Minus,
-  Sparkles
+  Sparkles,
 } from "lucide-react";
-import { Line, LineChart as RechartsLineChart, XAxis, YAxis, CartesianGrid, ResponsiveContainer, BarChart as RechartsBarChart, Bar, PieChart as RechartsPieChart, Pie, Cell } from "recharts";
-import { ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+
+import {
+  ResponsiveContainer,
+  CartesianGrid,
+  XAxis,
+  YAxis,
+  Line,
+  Bar,
+  Pie,
+  Cell,
+} from "recharts";
+
+import {
+  LineChart as RechartsLineChart,
+  BarChart as RechartsBarChart,
+  PieChart as RechartsPieChart,
+} from "recharts";
+
+// ✅ Wrap charts using this to fix useChart error
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
+import { cn } from "@/lib/utils";
 
 // Enhanced Stats Section
 const stats = [
