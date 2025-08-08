@@ -101,18 +101,62 @@ const QuestionReview: React.FC = () => {
 
   const renderOptionExplanation = (question: QuestionData, optionIndex: number) => {
     const optionLabel = getOptionLabel(optionIndex);
-    const optionExplanation = question.optionExplanations.find(
-      exp => exp.option === `${optionLabel}.`
+    
+    // Try different matching patterns to find the correct explanation
+    let optionExplanation = question.optionExplanations.find(
+      exp => exp.option === `${optionLabel}. ${question.options[optionIndex]}`
     );
+    
+    if (!optionExplanation) {
+      optionExplanation = question.optionExplanations.find(
+        exp => exp.option.startsWith(`${optionLabel}.`)
+      );
+    }
+    
+    if (!optionExplanation) {
+      optionExplanation = question.optionExplanations.find(
+        exp => exp.option === question.options[optionIndex] || 
+               exp.option.includes(question.options[optionIndex])
+      );
+    }
 
-    if (!optionExplanation?.explanation) return null;
+    if (!optionExplanation?.explanation) {
+      return (
+        <div className="mt-2 p-3 bg-gray-50 border-l-4 border-gray-300 rounded-lg">
+          <p className="text-gray-500 text-sm italic">
+            No explanation available for this option.
+          </p>
+        </div>
+      );
+    }
+
+    const isCorrect = optionExplanation.is_correct;
 
     return (
-      <div className="mt-2 p-3 bg-gray-50 rounded-lg text-sm">
-        <p className="font-medium text-gray-700 mb-1">
-          Why option {optionLabel} is {optionExplanation.is_correct ? 'correct' : 'incorrect'}:
-        </p>
-        <p className="text-gray-600">{optionExplanation.explanation}</p>
+      <div className={`mt-2 p-4 rounded-lg border-l-4 ${
+        isCorrect 
+          ? 'bg-green-50 border-green-400' 
+          : 'bg-red-50 border-red-400'
+      }`}>
+        <div className="flex items-start gap-2">
+          {isCorrect ? (
+            <CheckCircle className="h-4 w-4 text-green-600 mt-0.5 flex-shrink-0" />
+          ) : (
+            <XCircle className="h-4 w-4 text-red-600 mt-0.5 flex-shrink-0" />
+          )}
+          <div className="flex-1">
+            <p className={`font-medium mb-2 text-sm ${
+              isCorrect ? 'text-green-800' : 'text-red-800'
+            }`}>
+              Why option {optionLabel} is {isCorrect ? 'correct' : 'incorrect'}:
+            </p>
+            <p className={`text-sm leading-relaxed ${
+              isCorrect ? 'text-green-700' : 'text-red-700'
+            }`}>
+              {optionExplanation.explanation}
+            </p>
+          </div>
+        </div>
       </div>
     );
   };
@@ -168,7 +212,7 @@ const QuestionReview: React.FC = () => {
 
         {/* Questions */}
         <div className="space-y-8">
-          {reviewData.questions.map((question, index) => (
+          {reviewData.questions.map((question) => (
             <Card key={question.questionId} className="overflow-hidden">
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-4">
@@ -224,8 +268,11 @@ const QuestionReview: React.FC = () => {
                   </h3>
                 </div>
 
-                {/* Options */}
-                <div className="space-y-3">
+                {/* Options with Explanations */}
+                <div className="space-y-4">
+                  <h4 className="text-base font-semibold text-gray-800 mb-3">
+                    Options & Explanations:
+                  </h4>
                   {question.options.map((option, optionIndex) => {
                     const optionLabel = getOptionLabel(optionIndex);
                     const correctAnswer = question.correctAnswer.charAt(0);
@@ -234,28 +281,29 @@ const QuestionReview: React.FC = () => {
                     const isUserSelection = optionLabel === userAnswer;
 
                     return (
-                      <div key={optionIndex} className="space-y-2">
+                      <div key={optionIndex} className="border rounded-lg overflow-hidden bg-white shadow-sm">
+                        {/* Option */}
                         <div
-                          className={`p-4 rounded-lg border-2 ${isCorrectOption
-                              ? 'border-green-500 bg-green-50'
+                          className={`p-4 border-l-4 ${isCorrectOption
+                              ? 'border-l-green-500 bg-green-50'
                               : isUserSelection && !isCorrectOption
-                                ? 'border-red-500 bg-red-50'
-                                : 'border-gray-200 bg-white'
+                                ? 'border-l-red-500 bg-red-50'
+                                : 'border-l-gray-300 bg-gray-50'
                             }`}
                         >
                           <div className="flex items-start gap-3">
                             <span
-                              className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-medium text-sm ${isCorrectOption
+                              className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${isCorrectOption
                                   ? 'bg-green-500 text-white'
                                   : isUserSelection && !isCorrectOption
                                     ? 'bg-red-500 text-white'
-                                    : 'bg-gray-200 text-gray-600'
+                                    : 'bg-gray-400 text-white'
                                 }`}
                             >
                               {optionLabel}
                             </span>
                             <div className="flex-1">
-                              <p className="text-gray-900">{option}</p>
+                              <p className="text-gray-900 font-medium">{option}</p>
                               <div className="flex flex-wrap gap-2 mt-2">
                                 {isCorrectOption && (
                                   <Badge variant="default" className="bg-green-500">
@@ -275,7 +323,11 @@ const QuestionReview: React.FC = () => {
                             </div>
                           </div>
                         </div>
-                        {renderOptionExplanation(question, optionIndex)}
+                        
+                        {/* Option Explanation */}
+                        <div className="px-4 pb-4">
+                          {renderOptionExplanation(question, optionIndex)}
+                        </div>
                       </div>
                     );
                   })}
@@ -284,10 +336,17 @@ const QuestionReview: React.FC = () => {
                 {/* Overall Explanation */}
                 {question.explanation && (
                   <>
-                    <Separator />
-                    <div className="bg-blue-50 p-4 rounded-lg">
-                      <h4 className="font-medium text-blue-900 mb-2">Explanation:</h4>
-                      <p className="text-blue-800 leading-relaxed">{question.explanation}</p>
+                    <Separator className="my-6" />
+                    <div className="bg-blue-50 border border-blue-200 p-5 rounded-lg shadow-sm">
+                      <div className="flex items-start gap-2 mb-3">
+                        <div className="bg-blue-500 rounded-full p-1">
+                          <CheckCircle className="h-4 w-4 text-white" />
+                        </div>
+                        <h4 className="font-semibold text-blue-900 text-base">
+                          Overall Explanation:
+                        </h4>
+                      </div>
+                      <p className="text-blue-800 leading-relaxed pl-7">{question.explanation}</p>
                     </div>
                   </>
                 )}
