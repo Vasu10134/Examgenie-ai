@@ -51,16 +51,18 @@ const QuestionReview: React.FC = () => {
 
   useEffect(() => {
     if (!sessionId) return;
-    
+
     fetchQuestionReview();
   }, [sessionId]);
 
   const fetchQuestionReview = async () => {
     try {
-      const userId = localStorage.getItem('userId');
-      const response = await fetch(`/api/paper/review/${sessionId}?userId=${userId}`);
+      const userStr = localStorage.getItem('user');
+      const user = userStr ? JSON.parse(userStr) : null;
+      const userId = user?._id;
+      const response = await fetch(`https://examgenie-backend.onrender.com/api/paper/review/${sessionId}?userId=${userId}`);
       const data = await response.json();
-      
+
       if (data.success) {
         setReviewData(data.data);
       } else {
@@ -153,7 +155,7 @@ const QuestionReview: React.FC = () => {
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back to Results
           </Button>
-          
+
           <div className="text-center">
             <h1 className="text-3xl font-bold text-gray-900 mb-2">Question Review</h1>
             <p className="text-lg text-gray-600">{reviewData.examInfo.title}</p>
@@ -182,17 +184,17 @@ const QuestionReview: React.FC = () => {
                       <XCircle className="h-5 w-5 text-red-500" />
                     )}
                     <span className={
-                      question.isCorrect ? 'text-green-700' : 
-                      question.isSkipped ? 'text-yellow-700' : 'text-red-700'
+                      question.isCorrect ? 'text-green-700' :
+                        question.isSkipped ? 'text-yellow-700' : 'text-red-700'
                     }>
-                      {question.isCorrect ? 'Correct' : 
-                       question.isSkipped ? 'Skipped' : 'Incorrect'}
+                      {question.isCorrect ? 'Correct' :
+                        question.isSkipped ? 'Skipped' : 'Incorrect'}
                     </span>
                   </CardTitle>
-                  
+
                   <div className="flex flex-wrap gap-2">
-                    <Badge 
-                      variant="outline" 
+                    <Badge
+                      variant="outline"
                       className={`${getDifficultyColor(question.difficulty)} text-white border-0`}
                     >
                       {question.difficulty}
@@ -213,7 +215,7 @@ const QuestionReview: React.FC = () => {
                   </div>
                 </div>
               </CardHeader>
-              
+
               <CardContent className="space-y-6">
                 {/* Question Text */}
                 <div>
@@ -233,24 +235,22 @@ const QuestionReview: React.FC = () => {
 
                     return (
                       <div key={optionIndex} className="space-y-2">
-                        <div 
-                          className={`p-4 rounded-lg border-2 ${
-                            isCorrectOption 
-                              ? 'border-green-500 bg-green-50' 
+                        <div
+                          className={`p-4 rounded-lg border-2 ${isCorrectOption
+                              ? 'border-green-500 bg-green-50'
                               : isUserSelection && !isCorrectOption
-                              ? 'border-red-500 bg-red-50'
-                              : 'border-gray-200 bg-white'
-                          }`}
+                                ? 'border-red-500 bg-red-50'
+                                : 'border-gray-200 bg-white'
+                            }`}
                         >
                           <div className="flex items-start gap-3">
-                            <span 
-                              className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-medium text-sm ${
-                                isCorrectOption
+                            <span
+                              className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-medium text-sm ${isCorrectOption
                                   ? 'bg-green-500 text-white'
                                   : isUserSelection && !isCorrectOption
-                                  ? 'bg-red-500 text-white'
-                                  : 'bg-gray-200 text-gray-600'
-                              }`}
+                                    ? 'bg-red-500 text-white'
+                                    : 'bg-gray-200 text-gray-600'
+                                }`}
                             >
                               {optionLabel}
                             </span>
@@ -264,7 +264,7 @@ const QuestionReview: React.FC = () => {
                                   </Badge>
                                 )}
                                 {isUserSelection && (
-                                  <Badge 
+                                  <Badge
                                     variant={isCorrectOption ? "default" : "destructive"}
                                     className={isCorrectOption ? "bg-green-500" : ""}
                                   >
