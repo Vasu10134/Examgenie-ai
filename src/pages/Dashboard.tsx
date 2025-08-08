@@ -139,11 +139,12 @@ export function Dashboard() {
   return (
     <div className="min-h-screen">
       <Navigation />
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 p-4 md:p-6 lg:p-8 pt-24">
-        <div className="max-w-7xl mx-auto space-y-8">
+      <div className="min-h-screen p-4 md:p-6 lg:p-8 pt-24">
+        <div className="bg-gradient-to-br from-blue-50 via-white to-purple-50 min-h-full rounded-lg p-4 md:p-6 lg:p-8">
+          <div className="max-w-7xl mx-auto space-y-8">
           
           {/* Welcome Header with improved gradient */}
-          <Card className="border-0 bg-gradient-to-r from-blue-600 via-purple-600 to-blue-700 text-white shadow-xl overflow-hidden">
+          <Card className="border-0 bg-gradient-to-r from-blue-600 via-purple-600 to-blue-700 text-white shadow-xl overflow-hidden relative z-10">
             <CardContent className="p-8 relative">
               <div className="absolute inset-0 bg-black/10"></div>
               <div className="relative z-10">
@@ -479,6 +480,7 @@ export function Dashboard() {
                 </div>
               </CardContent>
             </Card>
+          </div>
           </div>
         </div>
       </div>
