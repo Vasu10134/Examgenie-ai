@@ -1319,7 +1319,7 @@ const TestInterface = () => {
         }
         
         // Redirect to results page if resultId is available
-        if (response.data.resultId) {
+        if (response.data && response.data.resultId) {
           navigate(`/exam-result/${response.data.resultId}`);
         } else {
           // Fallback to dashboard if no resultId
