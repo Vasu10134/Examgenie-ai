@@ -200,6 +200,7 @@ const TestInterface = () => {
   const [suspiciousActivity, setSuspiciousActivity] = useState(false);
   const [showSectionSelector, setShowSectionSelector] = useState(false);
   const [sectionSelectLoading, setSectionSelectLoading] = useState(false);
+  const [isSectionTransitioning, setIsSectionTransitioning] = useState(false);
 
   // Current question data reference
   const currentQuestionData = examSession?.currentQuestion?.question;
@@ -279,10 +280,22 @@ const TestInterface = () => {
         timeSpentData: updatedTimeSpent
       };
       
-      await autoSaveExam(autoSaveRequest);
+      const response = await autoSaveExam(autoSaveRequest);
       console.log('Auto-save completed successfully');
+      
+      // Handle section time expiry from auto-save response
+      if (!response.success && response.error && response.action === 'auto_submit_section') {
+        console.log('Auto-save indicates section time expired:', response.error);
+        moveToNextSection();
+      }
     } catch (error) {
       console.error('Auto-save failed:', error);
+      
+      // Handle section time expiry from error response
+      if (error.response?.data?.action === 'auto_submit_section') {
+        console.log('Auto-save error indicates section time expired:', error.response.data.error);
+        moveToNextSection();
+      }
     }
   };
 
@@ -521,7 +534,6 @@ const TestInterface = () => {
     }
     
     try {
-      const timeSpentOnCurrent = Math.floor((Date.now() - questionStartTime) / 1000);
       const timeSinceLastHeartbeat = Math.floor(actualInterval / 1000);
       
       setLastHeartbeatTimestamp(now);
@@ -551,15 +563,20 @@ const TestInterface = () => {
           // Only validate session - don't sync time, let timer run normally
           setHeartbeatFailures(0);
           console.log('Heartbeat validation successful - timer continues running normally');
+          
+          // Check if section time expired (remainingTime is 0 for section-based tests)
+          if (isTestSectionBased && data.remainingTime === 0) {
+            console.log('Heartbeat indicates section time expired, moving to next section');
+            moveToNextSection();
+          } else if (!isTestSectionBased && data.remainingTime === 0) {
+            console.log('Heartbeat indicates exam time expired, auto-submitting test');
+            submitTest('auto_submitted');
+          }
         } else if (data.status === 'auto_submitted') {
           // Handle auto-submit from backend
           if (data.action === 'auto_submit_section') {
-            if (currentSection < testSections.length - 1) {
-              setCurrentSection(currentSection + 1);
-              setCurrentQuestion(testSections[currentSection + 1].questions[0]);
-            } else {
-              submitTest('auto_submitted');
-            }
+            console.log('Backend indicates section auto-submitted, moving to next section');
+            moveToNextSection();
           } else {
             submitTest('auto_submitted');
           }
@@ -579,6 +596,20 @@ const TestInterface = () => {
               message: 'Your exam session was not found. Please restart the exam.' 
             } 
           });
+        } else if (data.action === 'choose_next_section' && data.expired_section) {
+          // Check if the expired section matches the current section
+          const currentSectionName = testSections[currentSection]?.name;
+          const expiredSectionName = data.expired_section;
+          
+          console.log('Heartbeat error - expired section:', expiredSectionName, 'current section:', currentSectionName);
+          
+          // Only move to next section if the expired section is actually the current section
+          if (currentSectionName && currentSectionName.includes(expiredSectionName)) {
+            console.log('Current section has expired, moving to next section');
+            moveToNextSection();
+          } else {
+            console.log('Expired section is not the current section, staying in current section');
+          }
         }
       }
     } catch (error) {
@@ -678,6 +709,12 @@ const TestInterface = () => {
             [currentSection]: newTime
           }));
           
+          // Auto-move to next section when current section time reaches 0
+          if (newTime <= 0 && !isSectionTransitioning) {
+            console.log(`Section ${currentSection} time expired, moving to next section`);
+            setTimeout(() => moveToNextSection(), 100); // Small delay to ensure state updates
+          }
+          
           return updatedTimes;
         });
       }, 1000);
@@ -688,7 +725,7 @@ const TestInterface = () => {
         clearInterval(interval);
       }
     };
-  }, [examSession?.sessionId, isTestSectionBased, currentSection]);
+  }, [examSession?.sessionId, isTestSectionBased, currentSection, isSectionTransitioning]);
 
   // Tab visibility detection for security
   useEffect(() => {
@@ -750,13 +787,99 @@ const TestInterface = () => {
 
 
   /**
+   * Gets the next available section index
+   * Returns null if current section is the last one
+   */
+  const getNextSectionIndex = (): number | null => {
+    return currentSection < testSections.length - 1 ? currentSection + 1 : null;
+  };
+
+  /**
+   * Automatically moves to the next section when current section time expires
+   * If it's the last section, submits the test
+   */
+  const moveToNextSection = () => {
+    // Prevent multiple simultaneous transitions
+    if (isSectionTransitioning) {
+      console.log('Section transition already in progress, skipping');
+      return;
+    }
+    
+    const nextSectionIndex = getNextSectionIndex();
+    
+    if (nextSectionIndex !== null) {
+      // Check if we're already at the target section
+      if (currentSection === nextSectionIndex) {
+        console.log('Already at target section, skipping transition');
+        return;
+      }
+      
+      setIsSectionTransitioning(true);
+      
+      // Move to next section
+      setCurrentSection(nextSectionIndex);
+      setCurrentQuestion(testSections[nextSectionIndex].questions[0]);
+      setShowExplanation(false);
+      setQuestionStartTime(Date.now());
+      
+      console.log(`Auto-moved to section ${nextSectionIndex + 1}: ${testSections[nextSectionIndex].name}`);
+      
+      // Reset transition flag after state updates
+      setTimeout(() => {
+        setIsSectionTransitioning(false);
+      }, 500);
+    } else {
+      // Last section - auto submit test
+      console.log('Last section completed, auto-submitting test');
+      submitTest('auto_submitted');
+    }
+  };
+
+  /**
    * Switches to a different section in section-based tests
+   * Prevents navigation to previous sections and future sections until current section time expires
    */
   const switchToSection = (sectionIndex: number) => {
+    // Prevent navigation if transition is already in progress
+    if (isSectionTransitioning) {
+      console.log('Section transition in progress, cannot switch manually');
+      return;
+    }
+    
     if (sectionIndex < testSections.length) {
+      // Prevent navigation to previous sections
+      if (sectionIndex < currentSection) {
+        console.log('Navigation to previous sections is not allowed');
+        return;
+      }
+      
+      // Check if already at target section
+      if (sectionIndex === currentSection) {
+        console.log('Already at target section');
+        return;
+      }
+      
+      // Prevent navigation to future sections unless current section time has expired
+      if (sectionIndex > currentSection) {
+        const currentSectionTimeRemaining = sectionTimeLeft[currentSection] || 0;
+        if (currentSectionTimeRemaining > 0) {
+          console.log('Cannot navigate to future sections until current section time expires');
+          return;
+        }
+      }
+      
+      setIsSectionTransitioning(true);
+      
+      // Allow navigation to current section or future sections (only if time expired)
       setCurrentSection(sectionIndex);
       setCurrentQuestion(testSections[sectionIndex].questions[0]);
       setShowExplanation(false);
+      setQuestionStartTime(Date.now());
+      
+      // Reset transition flag after state updates
+      setTimeout(() => {
+        setIsSectionTransitioning(false);
+      }, 500);
     }
   };
 
@@ -1274,31 +1397,49 @@ const TestInterface = () => {
           {/* Section Navigation Tabs */}
           {isTestSectionBased && (
             <div className="mt-4 flex flex-wrap gap-1 sm:gap-2 justify-center overflow-x-auto">
-              {testSections.map((section, index) => (
-                <Button
-                  key={section.id}
-                  variant={currentSection === index ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => switchToSection(index)}
-                  className={`text-xs px-2 sm:px-3 py-1 whitespace-nowrap ${
-                    currentSection === index 
-                      ? 'bg-primary text-primary-foreground' 
-                      : sectionTimeLeft[index] === 0 
-                        ? 'bg-destructive/10 text-destructive border-destructive' 
-                        : ''
-                  }`}
-                >
-                  <span className="truncate max-w-[120px]">
-                    {section.name.split(' ')[0]}
-                  </span>
-                  <Badge 
-                    variant="secondary" 
-                    className="ml-2 text-xs h-4 px-1"
+              {testSections.map((section, index) => {
+                const isPreviousSection = index < currentSection;
+                const isCurrentSection = index === currentSection;
+                const isFutureSection = index > currentSection;
+                const currentSectionTimeRemaining = sectionTimeLeft[currentSection] || 0;
+                const canAccessFutureSection = currentSectionTimeRemaining <= 0;
+                const isDisabled = isPreviousSection || (isFutureSection && !canAccessFutureSection);
+                
+                return (
+                  <Button
+                    key={section.id}
+                    variant={isCurrentSection ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => !isDisabled ? switchToSection(index) : undefined}
+                    disabled={isDisabled}
+                    className={`text-xs px-2 sm:px-3 py-1 whitespace-nowrap ${
+                      isCurrentSection 
+                        ? 'bg-primary text-primary-foreground' 
+                        : isDisabled
+                          ? 'opacity-50 cursor-not-allowed bg-muted text-muted-foreground'
+                          : ''
+                    }`}
                   >
-                    {formatTime(displaySectionTime[index] || 0)}
-                  </Badge>
-                </Button>
-              ))}
+                    <span className="truncate max-w-[120px]">
+                      {section.name.split(' ')[0]}
+                    </span>
+                    <Badge 
+                      variant="secondary" 
+                      className={`ml-2 text-xs h-4 px-1 ${
+                        isDisabled ? 'bg-muted-foreground/20' : ''
+                      }`}
+                    >
+                      {formatTime(displaySectionTime[index] || 0)}
+                    </Badge>
+                    {isPreviousSection && (
+                      <span className="ml-1 text-xs opacity-75">✓</span>
+                    )}
+                    {isFutureSection && !canAccessFutureSection && (
+                      <span className="ml-1 text-xs opacity-75">🔒</span>
+                    )}
+                  </Button>
+                );
+              })}
             </div>
           )}
         </div>
@@ -1489,10 +1630,17 @@ const TestInterface = () => {
                         <Button 
                           variant="outline" 
                           onClick={() => switchToSection(currentSection + 1)}
+                          disabled={(sectionTimeLeft[currentSection] || 0) > 0}
                           className="flex items-center gap-1 sm:gap-2"
                         >
-                          <span className="text-sm sm:text-base">Next Section</span>
-                          <ArrowRight className="w-4 h-4" />
+                          <span className="text-sm sm:text-base">
+                            {(sectionTimeLeft[currentSection] || 0) > 0 ? 'Complete Section First' : 'Next Section'}
+                          </span>
+                          {(sectionTimeLeft[currentSection] || 0) > 0 ? (
+                            <span className="text-xs opacity-75">🔒</span>
+                          ) : (
+                            <ArrowRight className="w-4 h-4" />
+                          )}
                         </Button>
                       )}
                     </div>

@@ -551,8 +551,10 @@ export interface AutoSaveRequest {
 
 export interface AutoSaveResponse {
   success: boolean;
-  message: string;
-  data: {
+  message?: string;
+  error?: string;
+  action?: 'auto_submit_section' | 'auto_submit_test';
+  data?: {
     savedResponses: number;
     autoSaveCount: number;
     lastSaved: string;
@@ -571,12 +573,18 @@ export const autoSaveExam = async (request: AutoSaveRequest): Promise<AutoSaveRe
       body: JSON.stringify(request),
     });
     
+    const data = await response.json();
+    
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+      // Return the error data as AutoSaveResponse for proper handling
+      return {
+        success: false,
+        error: data.error || data.message || `HTTP error! status: ${response.status}`,
+        action: data.action
+      };
     }
     
-    return await response.json();
+    return data;
   } catch (error) {
     console.error('Auto-save error:', error);
     throw error;
