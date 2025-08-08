@@ -575,12 +575,46 @@ const TestInterface = () => {
         // CRITICAL: Sync with server-authoritative time
         if (data.remainingTime !== undefined) {
           if (isTestSectionBased) {
-            // Sync section times with server
+            // Sync section times with server, but prevent bouncing back from 0
             if (data.sectionTimes) {
               console.log('Heartbeat: Syncing section times from server:', data.sectionTimes);
               console.log('Current section before sync:', currentSection);
-              setSectionTimeLeft(data.sectionTimes);
-              setDisplaySectionTime(data.sectionTimes);
+              
+              // Only sync if current section time is not already at 0 on client
+              setSectionTimeLeft(prev => {
+                const updatedTimes = { ...prev };
+                Object.keys(data.sectionTimes).forEach(sectionIndex => {
+                  const idx = parseInt(sectionIndex);
+                  const serverTime = data.sectionTimes[idx];
+                  const clientTime = prev[idx] || 0;
+                  
+                  // Add check to prevent bouncing back from 0
+                  if (clientTime === 0 && isSectionTransitioning) {
+                    return; // Don't sync this section
+                  }
+                  
+                  // Only update if client time is not already at 0 or if server has more time
+                  if (clientTime > 0 || serverTime > clientTime) {
+                    updatedTimes[idx] = serverTime;
+                  }
+                });
+                return updatedTimes;
+              });
+              
+              setDisplaySectionTime(prev => {
+                const updatedDisplayTimes = { ...prev };
+                Object.keys(data.sectionTimes).forEach(sectionIndex => {
+                  const idx = parseInt(sectionIndex);
+                  const serverTime = data.sectionTimes[idx];
+                  const clientTime = prev[idx] || 0;
+                  
+                  // Only update display if client time is not already at 0 or if server has more time
+                  if (clientTime > 0 || serverTime > clientTime) {
+                    updatedDisplayTimes[idx] = serverTime;
+                  }
+                });
+                return updatedDisplayTimes;
+              });
               
               // Check if current section has expired and we need to move to next section
               const currentSectionTime = data.sectionTimes[currentSection];
@@ -768,7 +802,13 @@ const TestInterface = () => {
               return prev;
             }
             
-            const newTime = Math.max(0, prev[currentSection] - 1);
+            const currentTime = prev[currentSection];
+            // Prevent timer from going below 0 or bouncing back once it hits 0
+            if (currentTime <= 0) {
+              return prev; // Don't update if already at 0 or below
+            }
+            
+            const newTime = Math.max(0, currentTime - 1);
             const updatedTimes = {
               ...prev,
               [currentSection]: newTime
@@ -779,11 +819,10 @@ const TestInterface = () => {
               [currentSection]: newTime
             }));
             
-            // Only trigger section transition if critically low time AND tab is visible
-            if (newTime <= 0 && !isSectionTransitioning && isTabVisible) {
-              console.log(`Client section ${currentSection} timer reached 0, checking with server via heartbeat`);
-              // Let the next heartbeat validate and handle the actual transition
-              setTimeout(() => performHeartbeat(), 100);
+            // Only trigger section transition when we first reach 0 AND tab is visible
+            if (newTime === 0 && currentTime > 0 && !isSectionTransitioning && isTabVisible) {
+              setIsSectionTransitioning(true);
+              moveToNextSection(); // Move immediately, don't wait for heartbeat
             }
             
             return updatedTimes;
@@ -952,7 +991,18 @@ const TestInterface = () => {
         return;
       }
       
+      console.log(`Starting section transition from ${currentSection} to ${nextSectionIndex}`);
       setIsSectionTransitioning(true);
+      
+      // Set current section time to 0 to prevent bouncing
+      setSectionTimeLeft(prev => ({
+        ...prev,
+        [currentSection]: 0
+      }));
+      setDisplaySectionTime(prev => ({
+        ...prev,
+        [currentSection]: 0
+      }));
       
       // Notify backend about the section transition FIRST
       const backendSuccess = await notifyBackendSectionTransition(nextSectionIndex, 'auto_expired');
