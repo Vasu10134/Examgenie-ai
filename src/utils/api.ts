@@ -686,6 +686,53 @@ export const getCurrentActiveSection = (examData: StartExamResponse | GetCurrent
   return examData.data.timing.sections.find(section => section.isActive) || null;
 };
 
+// Section Transition API Types
+export interface SectionTransitionRequest {
+  sessionId: string;
+  newSectionId: string;
+  newSectionIndex: number;
+  transitionReason: 'auto_expired' | 'manual_switch';
+}
+
+export interface SectionTransitionResponse {
+  success: boolean;
+  message?: string;
+  error?: string;
+  data?: {
+    newSectionId: string;
+    newSectionIndex: number;
+    transitionReason: string;
+    timestamp: string;
+  };
+  sectionTimes?: { [key: number]: number };
+  currentSectionId?: string;
+}
+
+/**
+ * Notify backend about section transition
+ */
+export const sectionTransition = async (request: SectionTransitionRequest): Promise<SectionTransitionResponse> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/paper/section-transition`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify(request)
+    });
+
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error in section transition API:', error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Section transition failed'
+    };
+  }
+};
+
 export const handleExamStartScenario = async (examData: StartExamResponse) => {
   if (isFixedSectionExam(examData)) {
     // Scenario 1: Fixed section with current question loaded
