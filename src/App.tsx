@@ -17,8 +17,11 @@ import ScrollToTop from "./components/ScrollToTop";
 import CategoryExams from "./pages/CategoryExams";
 import AllExams from "./pages/AllExams";
 import ExamDetails from "./pages/ExamDetails";
+import ExamResults from "./pages/ExamResults";
+import QuestionReview from "./pages/QuestionReview";
 import ProtectedRoute from "./components/ProtectedRoute";
 import SectionBasedDemo from "./components/SectionBasedDemo";
+import { DashboardDemo } from "./components/DashboardDemo";
 
 
 const queryClient = new QueryClient();
@@ -42,7 +45,10 @@ const App = () => (
             <Route path="/exams/:departmentId" element={<CategoryExams />} />
             <Route path="/exams" element={<AllExams />} />
             <Route path="/exam-details/:examId" element={<ExamDetails />} />
+            <Route path="/exam-result/:resultId" element={<ProtectedRoute><ExamResults /></ProtectedRoute>} />
+            <Route path="/question-review/:sessionId" element={<ProtectedRoute><QuestionReview /></ProtectedRoute>} />
             <Route path="/test-demo" element={<SectionBasedDemo />} />
+            <Route path="/dashboard-demo" element={<DashboardDemo />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

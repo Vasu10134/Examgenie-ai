@@ -1318,11 +1318,17 @@ const TestInterface = () => {
           console.warn("Exam was already submitted previously");
         }
         
-        navigate('/dashboard', { 
-          state: { 
-            submissionResult: response.data 
-          } 
-        });
+        // Redirect to results page if resultId is available
+        if (response.data.resultId) {
+          navigate(`/exam-result/${response.data.resultId}`);
+        } else {
+          // Fallback to dashboard if no resultId
+          navigate('/dashboard', { 
+            state: { 
+              submissionResult: response.data 
+            } 
+          });
+        }
       } else {
         console.error("Failed to submit exam:", response.message);
         alert(`Failed to submit exam: ${response.message || 'Unknown error'}`);
