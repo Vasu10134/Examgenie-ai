@@ -106,37 +106,13 @@ const formatTime = (seconds: number): string => {
   return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 };
 
-const getTimerColorClass = (seconds: number, isSyncing: boolean = false): string => {
-  if (isSyncing) return 'text-warning animate-pulse';
+const getTimerColorClass = (seconds: number): string => {
   if (seconds < 60) return 'text-destructive animate-pulse font-bold';
   if (seconds < CRITICAL_TIME_THRESHOLD) return 'text-destructive';
   if (seconds < 600) return 'text-warning';
   return 'text-foreground';
 };
 
-const animateValue = (start: number, end: number, duration: number, callback: (value: number) => void) => {
-  const startTime = Date.now();
-  const difference = end - start;
-  
-  const easeOutCubic = (t: number): number => {
-    return 1 - Math.pow(1 - t, 3);
-  };
-  
-  const step = () => {
-    const elapsed = Date.now() - startTime;
-    const progress = Math.min(elapsed / duration, 1);
-    const easedProgress = easeOutCubic(progress);
-    const currentValue = start + (difference * easedProgress);
-    
-    callback(currentValue);
-    
-    if (progress < 1) {
-      requestAnimationFrame(step);
-    }
-  };
-  
-  requestAnimationFrame(step);
-};
 
 const TestInterface = () => {
   const navigate = useNavigate();
@@ -200,14 +176,11 @@ const TestInterface = () => {
   // Timing state
   const [timeLeft, setTimeLeft] = useState(examInfoData?.durationMinutes * 60 || 3600);
   const [displayTime, setDisplayTime] = useState(examInfoData?.durationMinutes * 60 || 3600);
-  const [isTimeSyncing, setIsTimeSyncing] = useState(false);
-  const [lastSyncTime, setLastSyncTime] = useState(Date.now());
   
   // Section-based test state
   const [currentSection, setCurrentSection] = useState(0);
   const [sectionTimeLeft, setSectionTimeLeft] = useState<{ [key: number]: number }>({});
   const [displaySectionTime, setDisplaySectionTime] = useState<{ [key: number]: number }>({});
-  const [sectionSyncing, setSectionSyncing] = useState<{ [key: number]: boolean }>({});
   const [isTestSectionBased, setIsTestSectionBased] = useState(false);
   const [testSections, setTestSections] = useState<TestSection[]>([]);
   
@@ -575,30 +548,9 @@ const TestInterface = () => {
         setLastHeartbeat(Date.now());
         
         if (data.status === 'in_progress') {
-          // Update timer with backend time and trigger sync animation
-          setIsTimeSyncing(true);
-          setLastSyncTime(Date.now());
+          // Only validate session - don't sync time, let timer run normally
           setHeartbeatFailures(0);
-          
-          if (isTestSectionBased) {
-            setSectionTimeLeft(prev => ({
-              ...prev,
-              [currentSection]: data.remainingTime
-            }));
-            setSectionSyncing(prev => ({
-              ...prev,
-              [currentSection]: true
-            }));
-            setTimeout(() => {
-              setSectionSyncing(prev => ({
-                ...prev,
-                [currentSection]: false
-              }));
-            }, 1500);
-          } else {
-            setTimeLeft(data.remainingTime);
-            setTimeout(() => setIsTimeSyncing(false), 1500);
-          }
+          console.log('Heartbeat validation successful - timer continues running normally');
         } else if (data.status === 'auto_submitted') {
           // Handle auto-submit from backend
           if (data.action === 'auto_submit_section') {
@@ -687,40 +639,56 @@ const TestInterface = () => {
     }
   }, [examSession?.sessionId, currentQuestion, answers, flaggedQuestions, questionStartTime]);
 
-  // Smooth timer animation effect
+  // Normal timer countdown effect - runs independently
   useEffect(() => {
-    if (!isTestSectionBased && timeLeft !== displayTime) {
-      const timeDifference = Math.abs(timeLeft - displayTime);
-      const animationDuration = timeDifference > 60 ? 2000 : timeDifference > 10 ? 1000 : 500;
-      
-      animateValue(displayTime, timeLeft, animationDuration, (value) => {
-        setDisplayTime(Math.floor(value));
-      });
+    let interval: NodeJS.Timeout;
+    
+    if (examSession?.sessionId && !isTestSectionBased && timeLeft > 0) {
+      interval = setInterval(() => {
+        setTimeLeft(prev => {
+          const newTime = prev - 1;
+          setDisplayTime(newTime);
+          return newTime;
+        });
+      }, 1000);
     }
-  }, [timeLeft, isTestSectionBased]);
+    
+    return () => {
+      if (interval) {
+        clearInterval(interval);
+      }
+    };
+  }, [examSession?.sessionId, isTestSectionBased]);
 
-  // Section timer animation effect
+  // Section timer countdown effect - runs independently
   useEffect(() => {
-    if (isTestSectionBased) {
-      Object.keys(sectionTimeLeft).forEach(sectionIndex => {
-        const index = parseInt(sectionIndex);
-        const currentTime = sectionTimeLeft[index];
-        const displayCurrentTime = displaySectionTime[index];
-        
-        if (currentTime !== displayCurrentTime) {
-          const timeDifference = Math.abs(currentTime - (displayCurrentTime || 0));
-          const animationDuration = timeDifference > 60 ? 2000 : timeDifference > 10 ? 1000 : 500;
+    let interval: NodeJS.Timeout;
+    
+    if (examSession?.sessionId && isTestSectionBased && sectionTimeLeft[currentSection] > 0) {
+      interval = setInterval(() => {
+        setSectionTimeLeft(prev => {
+          const newTime = prev[currentSection] - 1;
+          const updatedTimes = {
+            ...prev,
+            [currentSection]: newTime
+          };
           
-          animateValue(displayCurrentTime || 0, currentTime, animationDuration, (value) => {
-            setDisplaySectionTime(prev => ({
-              ...prev,
-              [index]: Math.floor(value)
-            }));
-          });
-        }
-      });
+          setDisplaySectionTime(prevDisplay => ({
+            ...prevDisplay,
+            [currentSection]: newTime
+          }));
+          
+          return updatedTimes;
+        });
+      }, 1000);
     }
-  }, [sectionTimeLeft, isTestSectionBased]);
+    
+    return () => {
+      if (interval) {
+        clearInterval(interval);
+      }
+    };
+  }, [examSession?.sessionId, isTestSectionBased, currentSection]);
 
   // Tab visibility detection for security
   useEffect(() => {
@@ -1260,17 +1228,10 @@ const TestInterface = () => {
                   {isTestSectionBased ? 'Section Time' : 'Time'}
                 </div>
                 <div className={`text-sm sm:text-base md:text-lg font-bold transition-all duration-300 ${
-                  getTimerColorClass(
-                    isTestSectionBased ? displaySectionTime[currentSection] || 0 : displayTime,
-                    isTestSectionBased ? sectionSyncing[currentSection] : isTimeSyncing
-                  )
+                  getTimerColorClass(isTestSectionBased ? displaySectionTime[currentSection] || 0 : displayTime)
                 }`}>
                   {formatTime(isTestSectionBased ? displaySectionTime[currentSection] || 0 : displayTime)}
                 </div>
-                {/* Sync indicator */}
-                {(isTestSectionBased ? sectionSyncing[currentSection] : isTimeSyncing) && (
-                  <div className="absolute -top-1 -right-1 w-2 h-2 bg-warning rounded-full animate-pulse"></div>
-                )}
                 {/* Connection status indicator */}
                 {heartbeatFailures > 0 && (
                   <div className={`absolute -bottom-4 left-1/2 transform -translate-x-1/2 text-xs ${
@@ -1332,14 +1293,9 @@ const TestInterface = () => {
                   </span>
                   <Badge 
                     variant="secondary" 
-                    className={`ml-2 text-xs h-4 px-1 transition-all duration-300 ${
-                      sectionSyncing[index] ? 'animate-pulse bg-warning/20 text-warning' : ''
-                    }`}
+                    className="ml-2 text-xs h-4 px-1"
                   >
                     {formatTime(displaySectionTime[index] || 0)}
-                    {sectionSyncing[index] && (
-                      <span className="ml-1 text-warning">•</span>
-                    )}
                   </Badge>
                 </Button>
               ))}
