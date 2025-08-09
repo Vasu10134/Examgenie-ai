@@ -1,5 +1,5 @@
 // React and Router imports
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 
 // UI Components
@@ -102,6 +102,11 @@ const getUserIdFromStorage = (): string | null => {
 };
 
 const formatTime = (seconds: number): string => {
+  // Handle NaN, null, undefined, or negative values
+  if (isNaN(seconds) || seconds == null || seconds < 0) {
+    return '00:00:00';
+  }
+  
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
   const secs = seconds % 60;
@@ -133,9 +138,6 @@ const TestInterface = () => {
   // Determine user ID from state or localStorage
   const userId = stateUserId || getUserIdFromStorage();
 
-  console.log("🚀 ~ :53 ~ TestInterface ~ userId:", userId)
-
-  
   // Determine exam identifiers
   const examDetailsId = stateExamDetailsId || stateExamId || id;
   const examPaperId = stateExamPaperId || DEFAULT_EXAM_PAPER_ID;
@@ -151,14 +153,6 @@ const TestInterface = () => {
     difficulty: "medium",
     category: "general"
   };
-
-  // Debug logging
-  console.log("🚀 TestInterface Debug Info:", {
-    userId,
-    examDetailsId,
-    examPaperId,
-    examInfoData
-  });
 
   // State Management
   // Session state
@@ -176,8 +170,31 @@ const TestInterface = () => {
   const [showExplanation, setShowExplanation] = useState(false);
   
   // Timing state
-  const [timeLeft, setTimeLeft] = useState(examInfoData?.durationMinutes * 60 || 3600);
-  const [displayTime, setDisplayTime] = useState(examInfoData?.durationMinutes * 60 || 3600);
+  const [timeLeft, setTimeLeft] = useState(() => {
+    const duration = (examInfoData?.durationMinutes && typeof examInfoData.durationMinutes === 'number') 
+      ? examInfoData.durationMinutes * 60 
+      : 3600;
+    return duration;
+  });
+  const [displayTime, setDisplayTime] = useState(() => {
+    const duration = (examInfoData?.durationMinutes && typeof examInfoData.durationMinutes === 'number') 
+      ? examInfoData.durationMinutes * 60 
+      : 3600;
+    return duration;
+  });
+  const [overallTimeLeft, setOverallTimeLeft] = useState(() => {
+    const duration = (examInfoData?.durationMinutes && typeof examInfoData.durationMinutes === 'number') 
+      ? examInfoData.durationMinutes * 60 
+      : 3600;
+    return duration;
+  });
+  const [displayOverallTime, setDisplayOverallTime] = useState(() => {
+    const duration = (examInfoData?.durationMinutes && typeof examInfoData.durationMinutes === 'number') 
+      ? examInfoData.durationMinutes * 60 
+      : 3600;
+    return duration;
+  });
+
   
   // Section-based test state
   const [currentSection, setCurrentSection] = useState(0);
@@ -259,7 +276,7 @@ const TestInterface = () => {
    * Performs automatic saving of current progress
    * Saves current question response, navigation state, and time tracking data
    */
-  const performAutoSave = async () => {
+  const performAutoSave = useCallback(async () => {
     if (!examSession?.sessionId || !currentQuestionData) return;
     
     try {
@@ -301,7 +318,7 @@ const TestInterface = () => {
         moveToNextSection();
       }
     }
-  };
+  }, [examSession?.sessionId, currentQuestionData, questionStartTime, currentQuestion, questionTimeSpent, answers, flaggedQuestions, visitedQuestions]);
 
   /**
    * Loads exam interface with session data from API
@@ -381,9 +398,25 @@ const TestInterface = () => {
     // Initialize timing configuration
     if (sessionData.timingType === 'section-based' && sessionData.timing.sections) {
       initializeSectionBasedTest(sessionData);
-    } else if (sessionData.timing.overall) {
+      // Set overall time for section-based tests
+      if (sessionData.timing.overall && sessionData.timing.overall.remainingSeconds > 0) {
+        setOverallTimeLeft(sessionData.timing.overall.remainingSeconds);
+        setDisplayOverallTime(sessionData.timing.overall.remainingSeconds);
+      }
+    } else if (sessionData.timing.overall && sessionData.timing.overall.remainingSeconds > 0) {
       setTimeLeft(sessionData.timing.overall.remainingSeconds);
       setDisplayTime(sessionData.timing.overall.remainingSeconds);
+      setOverallTimeLeft(sessionData.timing.overall.remainingSeconds);
+      setDisplayOverallTime(sessionData.timing.overall.remainingSeconds);
+    } else {
+      // Fallback to exam duration if no session timing is available
+      const fallbackDuration = (examInfoData?.durationMinutes && typeof examInfoData.durationMinutes === 'number') 
+        ? examInfoData.durationMinutes * 60 
+        : 3600;
+      setTimeLeft(fallbackDuration);
+      setDisplayTime(fallbackDuration);
+      setOverallTimeLeft(fallbackDuration);
+      setDisplayOverallTime(fallbackDuration);
     }
   };
 
@@ -520,20 +553,21 @@ const TestInterface = () => {
   // Section-based test initialization is now handled only by the API response in the exam session initialization above
 
   // Enhanced heartbeat function with server-authoritative timing and network compensation
-  const performHeartbeat = async () => {
+  const performHeartbeat = useCallback(async () => {
     if (!examSession?.sessionId) return;
     
     // Security: Validate heartbeat interval with more lenient checks
     const now = Date.now();
     const actualInterval = now - lastHeartbeatTimestamp;
     
-    if (actualInterval < MIN_HEARTBEAT_INTERVAL - 2000) {
+    // Only check frequency if this isn't the first heartbeat
+    if (lastHeartbeatTimestamp > 0 && actualInterval < MIN_HEARTBEAT_INTERVAL - 2000) {
       console.warn('Suspicious heartbeat frequency detected');
       setSuspiciousActivity(true);
       return;
     }
     
-    if (actualInterval > MAX_HEARTBEAT_INTERVAL + 10000) {
+    if (lastHeartbeatTimestamp > 0 && actualInterval > MAX_HEARTBEAT_INTERVAL + 10000) {
       console.warn('Heartbeat interval too large, possible tampering');
     }
     
@@ -575,6 +609,11 @@ const TestInterface = () => {
         // CRITICAL: Sync with server-authoritative time
         if (data.remainingTime !== undefined) {
           if (isTestSectionBased) {
+            // Sync overall time for section-based tests
+            if (data.overallTime !== undefined) {
+              setOverallTimeLeft(data.overallTime);
+              setDisplayOverallTime(data.overallTime);
+            }
             // Sync section times with server, but prevent bouncing back from 0
             if (data.sectionTimes) {
               console.log('Heartbeat: Syncing section times from server:', data.sectionTimes);
@@ -719,7 +758,7 @@ const TestInterface = () => {
         return newFailures;
       });
     }
-  };
+  }, [examSession?.sessionId, currentQuestion, isTestSectionBased, currentSection, isSectionTransitioning, isTabVisible, networkLatency, lastHeartbeatTimestamp, suspiciousActivity, heartbeatFailures, testSections, sectionTimeLeft]);
   
   // Heartbeat interval effect
   useEffect(() => {
@@ -737,7 +776,7 @@ const TestInterface = () => {
         }
       };
     }
-  }, [examSession?.sessionId, currentQuestion, currentSection, isTestSectionBased, testSections]);
+  }, [examSession?.sessionId]);
 
   // Auto-save interval effect
   useEffect(() => {
@@ -755,7 +794,7 @@ const TestInterface = () => {
         }
       };
     }
-  }, [examSession?.sessionId, currentQuestion, answers, flaggedQuestions, questionStartTime]);
+  }, [examSession?.sessionId]);
 
   // Conservative timer countdown effect - defers to server for critical decisions
   useEffect(() => {
@@ -785,6 +824,34 @@ const TestInterface = () => {
       }
     };
   }, [examSession?.sessionId, isTestSectionBased, isTabVisible]);
+
+  // Overall timer countdown effect for section-based tests
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    
+    if (examSession?.sessionId && isTestSectionBased && overallTimeLeft > 0) {
+      interval = setInterval(() => {
+        setOverallTimeLeft(prev => {
+          const newTime = Math.max(0, prev - 1);
+          setDisplayOverallTime(newTime);
+          
+          // Only trigger local auto-submit if critically low time AND tab is visible
+          if (newTime <= 0 && isTabVisible) {
+            console.log('Overall exam time reached 0, checking with server via heartbeat');
+            setTimeout(() => performHeartbeat(), 100);
+          }
+          
+          return newTime;
+        });
+      }, 1000);
+    }
+    
+    return () => {
+      if (interval) {
+        clearInterval(interval);
+      }
+    };
+  }, [examSession?.sessionId, isTestSectionBased, overallTimeLeft, isTabVisible]);
 
   // Conservative section timer countdown effect - defers to server for critical decisions
   useEffect(() => {
@@ -841,7 +908,7 @@ const TestInterface = () => {
         console.log(`Section timer stopped for section ${currentSection}`);
       }
     };
-  }, [examSession?.sessionId, isTestSectionBased, currentSection, isSectionTransitioning, isTabVisible, testSections.length]);
+  }, [examSession?.sessionId, isTestSectionBased, currentSection, sectionTimeLeft, testSections, isSectionTransitioning, isTabVisible]);
 
   // Tab visibility detection for security and time sync
   useEffect(() => {
@@ -877,7 +944,7 @@ const TestInterface = () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('focus', handleWindowFocus);
     };
-  }, [examSession?.sessionId]);
+  }, [examSession?.sessionId, performHeartbeat]);
 
   // Track visited questions
   useEffect(() => {
@@ -900,19 +967,21 @@ const TestInterface = () => {
   }, [currentQuestion, questionStartTime]);
 
 
-  const handleAnswerSelect = (answer: string) => {
-    setAnswers({ ...answers, [currentQuestion]: answer });
-  };
+  const handleAnswerSelect = useCallback((answer: string) => {
+    setAnswers(prev => ({ ...prev, [currentQuestion]: answer }));
+  }, [currentQuestion]);
 
-  const toggleFlag = () => {
-    const newFlagged = new Set(flaggedQuestions);
-    if (newFlagged.has(currentQuestion)) {
-      newFlagged.delete(currentQuestion);
-    } else {
-      newFlagged.add(currentQuestion);
-    }
-    setFlaggedQuestions(newFlagged);
-  };
+  const toggleFlag = useCallback(() => {
+    setFlaggedQuestions(prev => {
+      const newFlagged = new Set(prev);
+      if (newFlagged.has(currentQuestion)) {
+        newFlagged.delete(currentQuestion);
+      } else {
+        newFlagged.add(currentQuestion);
+      }
+      return newFlagged;
+    });
+  }, [currentQuestion]);
 
 
   /**
@@ -1448,10 +1517,6 @@ const TestInterface = () => {
     setShowExitDialog(true);
   };
 
-  const progress = isTestSectionBased 
-    ? ((getCurrentSectionQuestions().indexOf(currentQuestion) + 1) / getCurrentSectionQuestions().length) * 100 
-    : ((currentQuestion + 1) / (examSession?.totalQuestions || 1)) * 100;
-    
   const answeredCount = isTestSectionBased
     ? getCurrentSectionQuestions().filter(q => isQuestionAnswered(q)).length
     : (examSession?.questionsStatus?.filter(status => status.hasAnswer).length || Object.keys(answers).length);
@@ -1549,22 +1614,18 @@ const TestInterface = () => {
             </div>
 
             <div className="flex items-center gap-2 sm:gap-4 md:gap-6 shrink-0">
-              {isTestSectionBased && (
-                <div className="text-center hidden sm:block">
-                  <div className="text-xs text-muted-foreground">Section</div>
-                  <div className="text-sm font-bold text-foreground">
-                    {testSections[currentSection]?.name.split(' ')[0] || 'Section'}
-                  </div>
-                </div>
-              )}
+              {/* Overall Exam Time */}
               <div className="text-center relative min-w-0">
-                <div className="text-xs text-muted-foreground">
-                  {isTestSectionBased ? 'Section Time' : 'Time'}
-                </div>
+                <div className="text-xs text-muted-foreground">Overall Time</div>
                 <div className={`text-sm sm:text-base md:text-lg font-bold transition-all duration-300 ${
-                  getTimerColorClass(isTestSectionBased ? displaySectionTime[currentSection] || 0 : displayTime)
+                  getTimerColorClass(isTestSectionBased 
+                    ? displayOverallTime
+                    : displayTime)
                 }`}>
-                  {formatTime(isTestSectionBased ? displaySectionTime[currentSection] || 0 : displayTime)}
+                  {formatTime(isTestSectionBased 
+                    ? displayOverallTime
+                    : displayTime
+                  )}
                 </div>
                 {/* Connection status indicator */}
                 {(heartbeatFailures > 0 || networkLatency > 2000) && (
@@ -1591,20 +1652,42 @@ const TestInterface = () => {
                   </div>
                 )}
               </div>
+              
+              {/* Overall Progress */}
               <div className="text-center min-w-0">
                 <div className="text-xs text-muted-foreground">Progress</div>
                 <div className="text-sm sm:text-base md:text-lg font-bold text-foreground">
-                  {isTestSectionBased 
-                    ? `${getCurrentSectionQuestions().indexOf(currentQuestion) + 1}/${getCurrentSectionQuestions().length}`
-                    : `${currentQuestion + 1}/${examSession?.totalQuestions || 0}`
-                  }
+                  {currentQuestion + 1}/{examSession?.totalQuestions || 0}
                 </div>
+              </div>
+              
+              {/* Pause and Submit Buttons */}
+              <div className="flex items-center gap-1 sm:gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handlePauseExam}
+                  className="flex items-center gap-1 px-2 sm:px-3 py-1 text-xs sm:text-sm"
+                >
+                  <Pause className="w-3 h-3 sm:w-4 sm:h-4" />
+                  <span className="hidden xs:inline">Pause</span>
+                </Button>
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => submitTest('user_submitted')}
+                  disabled={isSubmitting}
+                  className="flex items-center gap-1 px-2 sm:px-3 py-1 text-xs sm:text-sm bg-primary hover:bg-primary/90"
+                >
+                  <LogOut className="w-3 h-3 sm:w-4 sm:h-4" />
+                  <span className="hidden xs:inline">{isSubmitting ? 'Submitting...' : 'Submit'}</span>
+                </Button>
               </div>
             </div>
           </div>
 
           <div className="mt-3 sm:mt-4">
-            <Progress value={progress} className="h-2 md:h-2.5" />
+            <Progress value={((currentQuestion + 1) / (examSession?.totalQuestions || 1)) * 100} className="h-2 md:h-2.5" />
           </div>
 
           {/* Section Navigation Tabs */}

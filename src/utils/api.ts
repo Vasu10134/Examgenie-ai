@@ -134,22 +134,39 @@ export const fetchExamDetails = async (examId: string): Promise<Exam> => {
 
 export const fetchExamWithSets = async (examId: string): Promise<ExamWithSets> => {
   try {
-    const [examResponse, setsResponse] = await Promise.all([
-      fetch(`${API_BASE_URL}/exam-details/${examId}`, { credentials: 'include' }),
-      fetch(`${API_BASE_URL}/exam-details/${examId}/sets`, { credentials: 'include' })
-    ]);
+    // Fetch exam details first
+    const examResponse = await fetch(`${API_BASE_URL}/exam-details/${examId}`, { credentials: 'include' });
     
-    if (!examResponse.ok || !setsResponse.ok) {
-      throw new Error(`HTTP error! exam: ${examResponse.status}, sets: ${setsResponse.status}`);
+    if (!examResponse.ok) {
+      throw new Error(`HTTP error! exam: ${examResponse.status}`);
     }
     
     const exam = await examResponse.json();
-    const examSets = await setsResponse.json();
+    
+    // Try to fetch exam sets, but handle 404 gracefully
+    let examSets;
+    try {
+      const setsResponse = await fetch(`${API_BASE_URL}/exam-details/${examId}/sets`, { credentials: 'include' });
+      
+      if (setsResponse.ok) {
+        examSets = await setsResponse.json();
+      } else if (setsResponse.status === 404) {
+        // Sets endpoint doesn't exist, use mock data
+        console.log('Sets endpoint not found, using mock data');
+        examSets = generateMockExamSets(examId);
+      } else {
+        throw new Error(`HTTP error! sets: ${setsResponse.status}`);
+      }
+    } catch (error) {
+      // If sets fetch fails, fall back to mock data
+      console.log('Failed to fetch sets, using mock data:', error);
+      examSets = generateMockExamSets(examId);
+    }
     
     return { exam, examSets };
   } catch (error) {
     console.error('Error fetching exam with sets:', error);
-    // Fallback: if sets endpoint doesn't exist, generate mock data
+    // Fallback: if main exam fetch fails, try the fallback endpoint
     const exam = await fetchExamDetails(examId);
     const examSets = generateMockExamSets(examId);
     return { exam, examSets };
