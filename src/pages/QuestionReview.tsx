@@ -191,35 +191,29 @@ const QuestionReview: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 py-8">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 py-8">
       <div className="container mx-auto px-4 max-w-4xl">
         {/* Header */}
         <div className="mb-8">
-          <Button 
-            onClick={handleGoBack} 
-            variant="outline" 
-            className="mb-6 rounded-full px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white border-2 border-blue-600 hover:border-blue-700 shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
-          >
+          <Button onClick={handleGoBack} variant="outline" className="mb-4">
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back to Results
           </Button>
 
           <div className="text-center">
-            <div className="bg-gradient-to-r from-blue-600 to-violet-600 text-white p-8 rounded-2xl shadow-2xl mb-6 border border-blue-500/20">
-              <h1 className="text-4xl font-bold mb-3">Question Review</h1>
-              <p className="text-xl text-blue-100 mb-2">{reviewData.examInfo.title}</p>
-              <p className="text-base text-blue-200">
-                {reviewData.examInfo.totalQuestions} questions • Completed on{' '}
-                {new Date(reviewData.examInfo.completedAt).toLocaleDateString()}
-              </p>
-            </div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">Question Review</h1>
+            <p className="text-lg text-gray-600">{reviewData.examInfo.title}</p>
+            <p className="text-sm text-gray-500">
+              {reviewData.examInfo.totalQuestions} questions • Completed on{' '}
+              {new Date(reviewData.examInfo.completedAt).toLocaleDateString()}
+            </p>
           </div>
         </div>
 
         {/* Questions */}
         <div className="space-y-8">
           {reviewData.questions.map((question) => (
-            <Card key={question.questionId} className="overflow-hidden shadow-xl border-0 bg-gradient-to-br from-white to-gray-50 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1">
+            <Card key={question.questionId} className="overflow-hidden">
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <CardTitle className="flex items-center gap-2">
@@ -287,7 +281,7 @@ const QuestionReview: React.FC = () => {
                     const isUserSelection = optionLabel === userAnswer;
 
                     return (
-                      <div key={optionIndex} className="border rounded-lg overflow-hidden bg-white shadow-md hover:shadow-lg transition-all duration-200">
+                      <div key={optionIndex} className="border rounded-lg overflow-hidden bg-white shadow-sm">
                         {/* Option */}
                         <div
                           className={`p-4 border-l-4 ${isCorrectOption
@@ -343,7 +337,7 @@ const QuestionReview: React.FC = () => {
                 {question.explanation && (
                   <>
                     <Separator className="my-6" />
-                    <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 p-6 rounded-xl shadow-md">
+                    <div className="bg-blue-50 border border-blue-200 p-5 rounded-lg shadow-sm">
                       <div className="flex items-start gap-2 mb-3">
                         <div className="bg-blue-500 rounded-full p-1">
                           <CheckCircle className="h-4 w-4 text-white" />
@@ -358,8 +352,8 @@ const QuestionReview: React.FC = () => {
                 )}
 
                 {/* Question Stats */}
-                <div className="bg-gradient-to-r from-gray-50 to-blue-50 p-6 rounded-xl border border-gray-200 shadow-sm">
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center text-sm">
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center text-sm">
                     <div>
                       <div className="font-medium text-gray-900">{question.points}</div>
                       <div className="text-gray-600">Points</div>
@@ -385,12 +379,8 @@ const QuestionReview: React.FC = () => {
 
         {/* Footer */}
         <div className="mt-12 text-center">
-          <Button 
-            onClick={handleGoBack} 
-            size="lg" 
-            className="rounded-full px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 font-semibold text-lg"
-          >
-            <ArrowLeft className="h-5 w-5 mr-2" />
+          <Button onClick={handleGoBack} size="lg" variant="outline">
+            <ArrowLeft className="h-4 w-4 mr-2" />
             Back to Results
           </Button>
         </div>

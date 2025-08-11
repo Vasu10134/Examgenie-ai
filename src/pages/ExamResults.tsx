@@ -1,18 +1,11 @@
-import React, { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import {
-  XCircle,
-  CheckCircle,
-  Clock,
-  Target,
-  TrendingUp,
-  FileText,
-  Home,
-} from "lucide-react";
+import React, { useEffect, useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Separator } from '@/components/ui/separator';
+import { CheckCircle, XCircle, Clock, Target, TrendingUp, FileText, Home } from 'lucide-react';
 
 interface ExamResult {
   _id: string;
@@ -44,7 +37,7 @@ interface ExamResult {
     totalQuestions: number;
     correct: number;
     percentage: number;
-    strength: "weak" | "average" | "good" | "excellent";
+    strength: 'weak' | 'average' | 'good' | 'excellent';
   }>;
   completionDetails: {
     completedAt: string;
@@ -66,35 +59,31 @@ const ExamResults: React.FC = () => {
   const [result, setResult] = useState<ExamResult | null>(null);
   const [examInfo, setExamInfo] = useState<ExamInfo | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string>("");
+  const [error, setError] = useState<string>('');
 
   useEffect(() => {
-    if (resultId) {
-      fetchExamResult();
-    }
+    if (!resultId) return;
+    
+    fetchExamResult();
   }, [resultId]);
 
   const fetchExamResult = async () => {
-    setLoading(true);
     try {
-      const userStr = localStorage.getItem("user");
-      const userId = userStr ? JSON.parse(userStr)?._id : null;
-
-      const response = await fetch(
-        `https://examgenie-backend.onrender.com/api/paper/result/${resultId}?userId=${userId}`
-      );
+      const userStr = localStorage.getItem('user');
+      const user = userStr ? JSON.parse(userStr) : null;
+      const userId = user?._id;
+      const response = await fetch(`https://examgenie-backend.onrender.com/api/paper/result/${resultId}?userId=${userId}`);
       const data = await response.json();
-
-      if (data.success && data.data?.result) {
+      
+      if (data.success) {
         setResult(data.data.result);
-        setExamInfo(data.data.examInfo || null);
-        setError("");
+        setExamInfo(data.data.examInfo);
       } else {
-        setError(data.error || "Failed to fetch exam results");
+        setError(data.error || 'Failed to fetch exam results');
       }
     } catch (err) {
-      console.error("Fetch error:", err);
-      setError("Failed to fetch exam results");
+      setError('Failed to fetch exam results');
+      console.error('Fetch error:', err);
     } finally {
       setLoading(false);
     }
@@ -106,45 +95,41 @@ const ExamResults: React.FC = () => {
     }
   };
 
-  const handleGoHome = () => navigate("/dashboard");
+  const handleGoHome = () => {
+    navigate('/dashboard');
+  };
 
   const formatTime = (seconds: number): string => {
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
     const remainingSeconds = seconds % 60;
-
-    if (hours > 0) return `${hours}h ${minutes}m ${remainingSeconds}s`;
-    if (minutes > 0) return `${minutes}m ${remainingSeconds}s`;
-    return `${remainingSeconds}s`;
+    
+    if (hours > 0) {
+      return `${hours}h ${minutes}m ${remainingSeconds}s`;
+    } else if (minutes > 0) {
+      return `${minutes}m ${remainingSeconds}s`;
+    } else {
+      return `${remainingSeconds}s`;
+    }
   };
 
   const getStrengthColor = (strength: string): string => {
     switch (strength) {
-      case "excellent":
-        return "bg-green-600";
-      case "good":
-        return "bg-blue-500";
-      case "average":
-        return "bg-yellow-500";
-      case "weak":
-        return "bg-red-500";
-      default:
-        return "bg-gray-500";
+      case 'excellent': return 'bg-green-500';
+      case 'good': return 'bg-blue-500';
+      case 'average': return 'bg-yellow-500';
+      case 'weak': return 'bg-red-500';
+      default: return 'bg-gray-500';
     }
   };
 
   const getStrengthText = (strength: string): string => {
     switch (strength) {
-      case "excellent":
-        return "Excellent";
-      case "good":
-        return "Good";
-      case "average":
-        return "Average";
-      case "weak":
-        return "Needs Improvement";
-      default:
-        return "Unknown";
+      case 'excellent': return 'Excellent';
+      case 'good': return 'Good';
+      case 'average': return 'Average';
+      case 'weak': return 'Needs Improvement';
+      default: return 'Unknown';
     }
   };
 
@@ -164,7 +149,7 @@ const ExamResults: React.FC = () => {
       <div className="min-h-screen bg-gradient-to-br from-red-50 to-red-100 flex items-center justify-center">
         <Card className="w-full max-w-md">
           <CardContent className="p-6 text-center">
-            <XCircle className="h-16 w-16 text-red-600 mx-auto mb-4" />
+            <XCircle className="h-16 w-16 text-red-500 mx-auto mb-4" />
             <h2 className="text-xl font-semibold text-gray-900 mb-2">Error</h2>
             <p className="text-gray-600 mb-4">{error}</p>
             <Button onClick={handleGoHome} variant="outline">
@@ -180,30 +165,13 @@ const ExamResults: React.FC = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 py-8">
       <div className="container mx-auto px-4 max-w-6xl">
-        {/* Back Button - Top Left */}
-        <div className="mb-6">
-          <Button
-            onClick={handleGoHome}
-            variant="outline"
-            size="sm"
-            className="flex items-center gap-2"
-          >
-            <Home className="h-4 w-4" />
-            Back to Dashboard
-          </Button>
-        </div>
-
-        {/* Title with Blue Gradient Background */}
-        <div className="mb-8">
-          <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg p-6 text-center text-white">
-            <h1 className="text-3xl font-bold mb-2">Exam Results</h1>
-            <p className="text-lg opacity-90">
-              Completed on{" "}
-              {new Date(
-                result.completionDetails.completedAt
-              ).toLocaleDateString()}
-            </p>
-          </div>
+        {/* Header */}
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">Exam Results</h1>
+          <p className="text-lg text-gray-600">{examInfo?.title}</p>
+          <p className="text-sm text-gray-500">
+            Completed on {new Date(result.completionDetails.completedAt).toLocaleDateString()}
+          </p>
         </div>
 
         {/* Overall Score Card */}
@@ -211,161 +179,109 @@ const ExamResults: React.FC = () => {
           <CardHeader className="text-center">
             <CardTitle className="flex items-center justify-center gap-2">
               {result.score.isPassed ? (
-                <CheckCircle className="h-8 w-8 text-green-600" />
+                <CheckCircle className="h-8 w-8 text-green-500" />
               ) : (
-                <XCircle className="h-8 w-8 text-red-600" />
+                <XCircle className="h-8 w-8 text-red-500" />
               )}
-              <span
-                className={
-                  result.score.isPassed ? "text-green-600" : "text-red-600"
-                }
-              >
-                {result.score.isPassed ? "Passed" : "Not Passed"}
+              <span className={result.score.isPassed ? 'text-green-700' : 'text-red-700'}>
+                {result.score.isPassed ? 'Passed' : 'Not Passed'}
               </span>
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6 text-center">
               <div>
-                <div className="text-3xl font-bold text-blue-600">
-                  {result.score.percentage.toFixed(1)}%
-                </div>
-                <p className="text-sm text-gray-800">Overall Score</p>
+                <div className="text-3xl font-bold text-blue-600">{result.score.percentage.toFixed(1)}%</div>
+                <p className="text-sm text-gray-600">Overall Score</p>
               </div>
               <div>
-                <div className="text-3xl font-bold text-green-600">
-                  {result.score.correct}
-                </div>
-                <p className="text-sm text-gray-800">Correct</p>
+                <div className="text-3xl font-bold text-green-600">{result.score.correct}</div>
+                <p className="text-sm text-gray-600">Correct</p>
               </div>
               <div>
-                <div className="text-3xl font-bold text-red-600">
-                  {result.score.incorrect}
-                </div>
-                <p className="text-sm text-gray-800">Incorrect</p>
+                <div className="text-3xl font-bold text-red-600">{result.score.incorrect}</div>
+                <p className="text-sm text-gray-600">Incorrect</p>
               </div>
               <div>
-                <div className="text-3xl font-bold text-yellow-500">
-                  {result.score.skipped}
-                </div>
-                <p className="text-sm text-gray-800">Skipped</p>
+                <div className="text-3xl font-bold text-yellow-600">{result.score.skipped}</div>
+                <p className="text-sm text-gray-600">Skipped</p>
               </div>
             </div>
-
+            
             <div className="mt-6">
               <div className="flex justify-between text-sm text-gray-600 mb-2">
                 <span>Score Progress</span>
-                <span>
-                  {result.score.correct}/{result.score.totalQuestions}
-                </span>
+                <span>{result.score.correct}/{result.score.totalQuestions}</span>
               </div>
               <Progress value={result.score.percentage} className="h-3" />
             </div>
           </CardContent>
         </Card>
 
-        {/* Side-by-side Performance */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+          {/* Section-wise Performance */}
+          {result.sectionWiseScore && result.sectionWiseScore.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Target className="h-5 w-5" />
+                  Section-wise Performance
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {result.sectionWiseScore.map((section, index) => (
+                    <div key={index} className="border rounded-lg p-4">
+                      <div className="flex justify-between items-center mb-2">
+                        <h4 className="font-medium">{section.sectionName}</h4>
+                        <Badge variant={section.percentage >= 50 ? 'default' : 'destructive'}>
+                          {section.percentage.toFixed(1)}%
+                        </Badge>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 text-sm text-gray-600 mb-2">
+                        <span>Correct: {section.correct}</span>
+                        <span>Incorrect: {section.incorrect}</span>
+                        <span>Total: {section.totalQuestions}</span>
+                      </div>
+                      <Progress value={section.percentage} className="h-2" />
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           {/* Domain-wise Performance */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <TrendingUp className="h-5 w-5 text-green-600" />
+                <TrendingUp className="h-5 w-5" />
                 Domain-wise Performance
               </CardTitle>
-              <p className="text-sm text-gray-600">How you performed across different domains.</p>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
                 {result.domainWiseScore.map((domain, index) => (
                   <div key={index} className="border rounded-lg p-4">
                     <div className="flex justify-between items-center mb-2">
-                      <h4 className="font-medium capitalize">
-                        {domain.domain.replace(/_/g, " ")}
-                      </h4>
+                      <h4 className="font-medium capitalize">{domain.domain.replace(/_/g, ' ')}</h4>
                       <div className="flex items-center gap-2">
-                        <Badge
-                          variant="outline"
-                          className={`${getStrengthColor(
-                            domain.strength
-                          )} text-white border-0`}
+                        <Badge 
+                          variant="outline" 
+                          className={`${getStrengthColor(domain.strength)} text-white border-0`}
                         >
                           {getStrengthText(domain.strength)}
                         </Badge>
-                        <Badge variant="secondary" className="text-blue-700">
+                        <Badge variant="secondary">
                           {domain.percentage.toFixed(1)}%
                         </Badge>
                       </div>
                     </div>
-                    <div className="flex justify-between text-sm text-gray-800 mb-2">
-                      <span>
-                        Correct: {domain.correct}/{domain.totalQuestions}
-                      </span>
+                    <div className="flex justify-between text-sm text-gray-600 mb-2">
+                      <span>Correct: {domain.correct}/{domain.totalQuestions}</span>
+                      <span>{domain.percentage.toFixed(1)}%</span>
                     </div>
                     <Progress value={domain.percentage} className="h-2" />
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Section-wise Performance */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Target className="h-5 w-5 text-blue-600" />
-                Section-wise Performance
-              </CardTitle>
-              <p className="text-sm text-gray-600">Detailed breakdown by exam sections.</p>
-            </CardHeader>
-            <CardContent>
-              <div className="mb-4">
-                <div className="flex justify-between text-sm text-gray-600">
-                  <span>Total Sections: {result.sectionWiseScore.length}</span>
-                  <span>Best Section: Section 1</span>
-                </div>
-              </div>
-              <div className="space-y-4">
-                {result.sectionWiseScore.map((section, index) => (
-                  <div key={index} className="border rounded-lg p-4">
-                    <div className="flex justify-between items-center mb-2">
-                      <h4 className="font-medium">
-                        {section.sectionName || `Section ${index + 1}`}
-                      </h4>
-                      <div className="flex items-center gap-2">
-                        <Badge
-                          variant="outline"
-                          className={`${
-                            section.percentage >= 70
-                              ? "bg-blue-500"
-                              : section.percentage >= 50
-                              ? "bg-yellow-500"
-                              : "bg-red-500"
-                          } text-white border-0`}
-                        >
-                          {section.percentage >= 70
-                            ? "Good"
-                            : section.percentage >= 50
-                            ? "Average"
-                            : "Needs Improvement"}
-                        </Badge>
-                        <Badge variant="secondary" className="text-blue-700">
-                          {section.percentage.toFixed(1)}%
-                        </Badge>
-                      </div>
-                    </div>
-                    <div className="flex justify-between text-sm text-gray-800 mb-2">
-                      <span>
-                        Correct: {section.correct}/{section.totalQuestions}
-                      </span>
-                    </div>
-                    <Progress value={section.percentage} className="h-2 mb-2" />
-                    {section.timeSpent && (
-                      <div className="flex items-center gap-1 text-sm text-gray-600">
-                        <Clock className="h-3 w-3" />
-                        <span>Time spent: {formatTime(section.timeSpent)}</span>
-                      </div>
-                    )}
                   </div>
                 ))}
               </div>
@@ -387,19 +303,19 @@ const ExamResults: React.FC = () => {
                 <div className="text-2xl font-bold text-blue-600">
                   {formatTime(result.completionDetails.totalTimeSpent)}
                 </div>
-                <p className="text-sm text-gray-800">Time Taken</p>
+                <p className="text-sm text-gray-600">Time Taken</p>
               </div>
               <div>
-                <div className="text-2xl font-bold text-blue-600 capitalize">
-                  {result.completionDetails.completionType.replace(/_/g, " ")}
+                <div className="text-2xl font-bold text-purple-600 capitalize">
+                  {result.completionDetails.completionType.replace(/_/g, ' ')}
                 </div>
-                <p className="text-sm text-gray-800">Completion Type</p>
+                <p className="text-sm text-gray-600">Completion Type</p>
               </div>
               <div>
-                <div className="text-2xl font-bold text-blue-600">
+                <div className="text-2xl font-bold text-orange-600">
                   {result.score.attempted}/{result.score.totalQuestions}
                 </div>
-                <p className="text-sm text-gray-800">Questions Attempted</p>
+                <p className="text-sm text-gray-600">Questions Attempted</p>
               </div>
             </div>
           </CardContent>
@@ -407,13 +323,22 @@ const ExamResults: React.FC = () => {
 
         {/* Action Buttons */}
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Button
-            onClick={handleReviewQuestions}
+          <Button 
+            onClick={handleReviewQuestions} 
             size="lg"
             className="flex items-center gap-2"
           >
             <FileText className="h-5 w-5" />
             Review Questions
+          </Button>
+          <Button 
+            onClick={handleGoHome} 
+            variant="outline" 
+            size="lg"
+            className="flex items-center gap-2"
+          >
+            <Home className="h-5 w-5" />
+            Back to Dashboard
           </Button>
         </div>
       </div>
