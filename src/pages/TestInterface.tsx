@@ -222,6 +222,8 @@ const TestInterface = () => {
   const [isSectionTransitioning, setIsSectionTransitioning] = useState(false);
   const [networkLatency, setNetworkLatency] = useState<number>(0);
   const [clockOffset, setClockOffset] = useState<number>(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [showPauseModal, setShowPauseModal] = useState(false);
 
   // Current question data reference
   const currentQuestionData = examSession?.currentQuestion?.question;
@@ -800,7 +802,7 @@ const TestInterface = () => {
   useEffect(() => {
     let interval: NodeJS.Timeout;
     
-    if (examSession?.sessionId && !isTestSectionBased && timeLeft > 0) {
+    if (examSession?.sessionId && !isTestSectionBased && timeLeft > 0 && !isPaused) {
       interval = setInterval(() => {
         setTimeLeft(prev => {
           const newTime = Math.max(0, prev - 1);
@@ -823,13 +825,13 @@ const TestInterface = () => {
         clearInterval(interval);
       }
     };
-  }, [examSession?.sessionId, isTestSectionBased, isTabVisible]);
+  }, [examSession?.sessionId, isTestSectionBased, isTabVisible, isPaused]);
 
   // Overall timer countdown effect for section-based tests
   useEffect(() => {
     let interval: NodeJS.Timeout;
     
-    if (examSession?.sessionId && isTestSectionBased && overallTimeLeft > 0) {
+    if (examSession?.sessionId && isTestSectionBased && overallTimeLeft > 0 && !isPaused) {
       interval = setInterval(() => {
         setOverallTimeLeft(prev => {
           const newTime = Math.max(0, prev - 1);
@@ -851,13 +853,13 @@ const TestInterface = () => {
         clearInterval(interval);
       }
     };
-  }, [examSession?.sessionId, isTestSectionBased, overallTimeLeft, isTabVisible]);
+  }, [examSession?.sessionId, isTestSectionBased, overallTimeLeft, isTabVisible, isPaused]);
 
   // Conservative section timer countdown effect - defers to server for critical decisions
   useEffect(() => {
     let interval: NodeJS.Timeout;
     
-    if (examSession?.sessionId && isTestSectionBased) {
+    if (examSession?.sessionId && isTestSectionBased && !isPaused) {
       const currentSectionTime = sectionTimeLeft[currentSection];
       
       // Start timer if current section has time remaining and section is valid
@@ -908,16 +910,19 @@ const TestInterface = () => {
         console.log(`Section timer stopped for section ${currentSection}`);
       }
     };
-  }, [examSession?.sessionId, isTestSectionBased, currentSection, sectionTimeLeft, testSections, isSectionTransitioning, isTabVisible]);
+  }, [examSession?.sessionId, isTestSectionBased, currentSection, sectionTimeLeft, testSections, isSectionTransitioning, isTabVisible, isPaused]);
 
-  // Tab visibility detection for security and time sync
+  // Tab visibility detection for security and time sync with auto-pause
   useEffect(() => {
     const handleVisibilityChange = () => {
       const isVisible = !document.hidden;
       setIsTabVisible(isVisible);
       
       if (document.hidden) {
-        console.log('Tab hidden - client timer continues but defers to server');
+        console.log('Tab hidden - showing pause modal');
+        // Auto-pause when tab becomes hidden
+        setIsPaused(true);
+        setShowPauseModal(true);
       } else {
         console.log('Tab visible - immediately syncing with server');
         // Force immediate heartbeat when tab becomes visible to sync time
@@ -928,9 +933,13 @@ const TestInterface = () => {
       }
     };
     
-    document.addEventListener('visibilitychange', handleVisibilityChange);
+    const handleWindowBlur = () => {
+      console.log('Window lost focus - showing pause modal');
+      // Auto-pause when window loses focus
+      setIsPaused(true);
+      setShowPauseModal(true);
+    };
     
-    // Also handle window focus/blur for additional security
     const handleWindowFocus = () => {
       if (examSession?.sessionId && !document.hidden) {
         console.log('Window focused - syncing time with server');
@@ -938,10 +947,13 @@ const TestInterface = () => {
       }
     };
     
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('blur', handleWindowBlur);
     window.addEventListener('focus', handleWindowFocus);
     
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('blur', handleWindowBlur);
       window.removeEventListener('focus', handleWindowFocus);
     };
   }, [examSession?.sessionId, performHeartbeat]);
@@ -1460,6 +1472,46 @@ const TestInterface = () => {
     }
   };
 
+  const handleHeaderPause = async () => {
+    if (!examSession?.sessionId) return;
+    
+    try {
+      // Call pause API only, without auto-save
+      const pauseRequest: PauseExamRequest = {
+        sessionId: examSession.sessionId
+      };
+      
+      const response = await pauseExamSession(pauseRequest);
+      
+      if (response.success) {
+        // Clear intervals
+        if (autoSaveInterval) {
+          clearInterval(autoSaveInterval);
+          setAutoSaveInterval(null);
+        }
+        if (heartbeatInterval) {
+          clearInterval(heartbeatInterval);
+          setHeartbeatInterval(null);
+        }
+        
+        // Stay on same page - set paused state and show pause modal
+        setIsPaused(true);
+        setShowPauseModal(true);
+      } else {
+        throw new Error(response.message || 'Failed to pause exam');
+      }
+    } catch (error) {
+      console.error('Error pausing exam:', error);
+      alert('Failed to pause exam. Please try again.');
+    }
+  };
+
+  const handleResume = () => {
+    setIsPaused(false);
+    setShowPauseModal(false);
+    console.log('Exam resumed - continuing with current session');
+  };
+
   const handleQuitExam = async () => {
     if (!examSession?.sessionId) return;
     
@@ -1514,7 +1566,10 @@ const TestInterface = () => {
   };
 
   const handleExitClick = () => {
-    setShowExitDialog(true);
+    // Don't show exit dialog if pause modal is open
+    if (!isPaused && !showPauseModal) {
+      setShowExitDialog(true);
+    }
   };
 
   const answeredCount = isTestSectionBased
@@ -1666,7 +1721,7 @@ const TestInterface = () => {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={handlePauseExam}
+                  onClick={handleHeaderPause}
                   className="flex items-center gap-1 px-2 sm:px-3 py-1 text-xs sm:text-sm"
                 >
                   <Pause className="w-3 h-3 sm:w-4 sm:h-4" />
@@ -1948,6 +2003,34 @@ const TestInterface = () => {
 
         </div>
       </div>
+
+      {/* Pause Modal */}
+      <AlertDialog open={showPauseModal} onOpenChange={setShowPauseModal}>
+        <AlertDialogContent className="max-w-md">
+          <AlertDialogHeader>
+            <div className="flex justify-between items-start">
+              <AlertDialogTitle className="text-center flex-1">Your test is paused</AlertDialogTitle>
+              <button
+                onClick={handleResume}
+                className="text-muted-foreground hover:text-foreground transition-colors"
+              >
+                ✕
+              </button>
+            </div>
+            <AlertDialogDescription className="text-center">
+              You can leave this page and resume this test at any time. Your progress will be saved.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex justify-center">
+            <AlertDialogAction
+              onClick={handleResume}
+              className="bg-purple-600 hover:bg-purple-700 text-white px-8 py-2"
+            >
+              Resume test
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Exit Confirmation Dialog */}
       <AlertDialog open={showExitDialog} onOpenChange={setShowExitDialog}>
