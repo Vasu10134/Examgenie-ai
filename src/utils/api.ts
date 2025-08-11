@@ -864,3 +864,44 @@ const generateMockExamSets = (examId: string): ExamSet[] => [
     updatedAt: new Date().toISOString()
   }
 ];
+
+// Section Performance API
+export interface SectionPerformance {
+  sectionId: string;
+  sectionName: string;
+  totalQuestions: number;
+  attempted: number;
+  correct: number;
+  incorrect: number;
+  percentage: number;
+  timeSpent?: number;
+}
+
+export interface SectionPerformanceResponse {
+  success: boolean;
+  message: string;
+  data: SectionPerformance[];
+}
+
+export const fetchSectionPerformance = async (sessionId: string, userId: string): Promise<SectionPerformanceResponse> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/paper/session/${sessionId}/sections?userId=${userId}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error fetching section performance:', error);
+    throw error;
+  }
+};
