@@ -22,6 +22,7 @@ import QuestionReview from "./pages/QuestionReview";
 import ProtectedRoute from "./components/ProtectedRoute";
 import SectionBasedDemo from "./components/SectionBasedDemo";
 import { DashboardDemo } from "./components/DashboardDemo";
+import About from "./pages/About";
 
 
 const queryClient = new QueryClient();
@@ -36,11 +37,12 @@ const App = () => (
           <ScrollToTop />
           <Routes>
             <Route path="/" element={<Index />} />
-            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
             <Route path="/test/:id" element={<ProtectedRoute><TestInterface /></ProtectedRoute>} />
-            <Route path="/analytics" element={<Analytics />} />
+            <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
             <Route path="/features" element={<FeaturesPage />} />
             <Route path="/pricing" element={<PricingPage />} />
+            <Route path="/about" element={<About />} />
             <Route path="/categories" element={<Categories />} />
             <Route path="/exams/:departmentId" element={<CategoryExams />} />
             <Route path="/exams" element={<AllExams />} />

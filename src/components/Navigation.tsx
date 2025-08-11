@@ -113,9 +113,9 @@ const Navigation = () => {
             {user ? (
               <>
                 <div className="flex items-center gap-2 pr-2">
-                  {user.picture && (
+                  {(user.picture || user.avatar) && (
                     <img
-                      src={user.picture}
+                      src={user.picture || user.avatar}
                       alt="avatar"
                       className="w-8 h-8 rounded-full border"
                     />
@@ -177,9 +177,9 @@ const Navigation = () => {
                 {user ? (
                   <>
                     <div className="flex items-center gap-3">
-                      {user.picture && (
+                      {(user.picture || user.avatar) && (
                         <img
-                          src={user.picture}
+                          src={user.picture || user.avatar}
                           alt="avatar"
                           className="w-9 h-9 rounded-full border"
                         />
