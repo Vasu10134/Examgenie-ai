@@ -893,7 +893,7 @@ export const fetchDashboardActivity = async (userId: string): Promise<DashboardA
 // Temporary function to generate mock exam sets until API is ready
 const generateMockExamSets = (examId: string): ExamSet[] => [
   {
-    _id: `${examId}_set_1`,
+    _id: examId,
     name: "Basic Concepts",
     description: "Fundamental concepts and basic problems",
     difficulty: "Easy",
@@ -906,7 +906,7 @@ const generateMockExamSets = (examId: string): ExamSet[] => [
     updatedAt: new Date().toISOString()
   },
   {
-    _id: `${examId}_set_2`,
+    _id: examId,
     name: "Practice Set",
     description: "Quick practice questions for confidence building",
     difficulty: "Easy",
@@ -919,7 +919,7 @@ const generateMockExamSets = (examId: string): ExamSet[] => [
     updatedAt: new Date().toISOString()
   },
   {
-    _id: `${examId}_set_3`,
+    _id: examId,
     name: "Intermediate Problems",
     description: "Standard difficulty questions with practical applications",
     difficulty: "Medium",
@@ -932,7 +932,7 @@ const generateMockExamSets = (examId: string): ExamSet[] => [
     updatedAt: new Date().toISOString()
   },
   {
-    _id: `${examId}_set_4`,
+    _id: examId,
     name: "Mock Test 1",
     description: "Full-length mock test simulating real exam conditions",
     difficulty: "Medium",
@@ -945,7 +945,7 @@ const generateMockExamSets = (examId: string): ExamSet[] => [
     updatedAt: new Date().toISOString()
   },
   {
-    _id: `${examId}_set_5`,
+    _id: examId,
     name: "Advanced Applications",
     description: "Complex problems requiring deep understanding",
     difficulty: "Hard",
@@ -958,7 +958,7 @@ const generateMockExamSets = (examId: string): ExamSet[] => [
     updatedAt: new Date().toISOString()
   },
   {
-    _id: `${examId}_set_6`,
+    _id: examId,
     name: "Final Assessment",
     description: "Comprehensive test covering all advanced topics",
     difficulty: "Hard",
