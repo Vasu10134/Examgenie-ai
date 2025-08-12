@@ -11,10 +11,13 @@ import {
   CheckCircle,
   Info,
   Loader2,
+  ChevronUp,
+  ChevronDown,
 } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
+import ExamChatRobot from "@/components/ExamChatRobot";
 import { fetchExamWithSets, ExamWithSets, ExamSet } from "@/utils/api";
 
 const ExamDetails = () => {
@@ -24,6 +27,7 @@ const ExamDetails = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showAllInstructions, setShowAllInstructions] = useState(false);
+  const [showScrollButtons, setShowScrollButtons] = useState(false);
 
   useEffect(() => {
     const loadExamDetails = async () => {
@@ -55,6 +59,30 @@ const ExamDetails = () => {
 
     loadExamDetails();
   }, [examId]);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+      setShowScrollButtons(scrollTop > 300);
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const scrollToTop = () => {
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    });
+  };
+
+  const scrollToBottom = () => {
+    window.scrollTo({
+      top: document.documentElement.scrollHeight,
+      behavior: 'smooth'
+    });
+  };
 
   const getExamName = (
     name: string | { name: string; description: string; example_data?: any }
@@ -577,6 +605,30 @@ const ExamDetails = () => {
 
       <Footer />
       <ScrollToTopButton />
+      <ExamChatRobot examName={getExamName(exam.name)} />
+      
+      {/* Custom Scroll Buttons for ExamDetails Page */}
+      {showScrollButtons && (
+        <div className="fixed left-6 bottom-6 z-40 flex flex-col gap-2">
+          {/* Scroll to Top */}
+          <Button
+            onClick={scrollToTop}
+            className="w-12 h-12 rounded-full bg-secondary/90 text-primary hover:bg-secondary hover:text-primary/90 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 border border-primary/20"
+            size="icon"
+          >
+            <ChevronUp className="h-5 w-5" />
+          </Button>
+          
+          {/* Scroll to Bottom */}
+          <Button
+            onClick={scrollToBottom}
+            className="w-12 h-12 rounded-full bg-secondary/90 text-primary hover:bg-secondary hover:text-primary/90 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 border border-primary/20"
+            size="icon"
+          >
+            <ChevronDown className="h-5 w-5" />
+          </Button>
+        </div>
+      )}
     </div>
   );
 };
