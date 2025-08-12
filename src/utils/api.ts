@@ -783,6 +783,76 @@ export const handleExamStartScenario = async (examData: StartExamResponse) => {
   };
 };
 
+// Dashboard Activity API interfaces
+export interface DashboardActivitySummary {
+  totalExams: number;
+  totalPausedExams: number;
+  totalCompletedExams: number;
+}
+
+export interface ExamActivityItem {
+  sessionId: string;
+  examTitle: string;
+  examDescription: string;
+  category: string;
+  department: string;
+  totalQuestions: number;
+  status: "submitted" | "paused";
+  type: "completed" | "paused";
+  progress: number;
+  completedAt?: string;
+  startedAt: string;
+  totalTimeSpentSeconds?: number;
+  totalPausedSeconds?: number;
+  score?: number;
+  maxScore?: number;
+  percentage?: number;
+  correctAnswers?: number;
+  incorrectAnswers?: number;
+  skippedQuestions?: number;
+  resultId?: string;
+  submissionType?: string;
+  currentQuestionIndex?: number;
+  timeSpentSeconds?: number;
+  remainingSeconds?: number;
+  lastActivityTime?: string;
+  pausedAt?: string;
+  expectedEndTime?: string;
+  action: "Review" | "Resume";
+}
+
+export interface DashboardActivityResponse {
+  success: boolean;
+  data: {
+    summary: DashboardActivitySummary;
+    allExams: ExamActivityItem[];
+    pausedExams: ExamActivityItem[];
+    completedExams: ExamActivityItem[];
+  };
+}
+
+export const fetchDashboardActivity = async (userId: string): Promise<DashboardActivityResponse> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/dashboard/activity/${userId}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+    });
+    
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error fetching dashboard activity:', error);
+    throw error;
+  }
+};
+
 // Temporary function to generate mock exam sets until API is ready
 const generateMockExamSets = (examId: string): ExamSet[] => [
   {
