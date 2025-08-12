@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Brain,
@@ -20,6 +20,7 @@ const Navigation = () => {
   const storedUser = localStorage.getItem("user");
   const [user, setUser] = useState<any>(JSON.parse(storedUser) || null);
   const location = useLocation();
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const publicNavItems = [
     { label: "Home", href: "/", icon: <Home className="w-5 h-5" /> },
@@ -38,6 +39,22 @@ const Navigation = () => {
   const visibleNavItems = user
     ? [...publicNavItems, ...privateNavItems]
     : publicNavItems;
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setIsMenuOpen(false);
+      }
+    };
+
+    if (isMenuOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isMenuOpen]);
 
   const login = useGoogleLogin({
     onSuccess: (tokenResponse) => {
@@ -81,7 +98,7 @@ const Navigation = () => {
   };
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-b border-border">
+    <nav className="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-b border-border" ref={menuRef}>
       <div className="container mx-auto px-6">
         <div className="flex items-center justify-between h-16">
           {/* 🔹 Logo */}
