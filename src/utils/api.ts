@@ -133,20 +133,40 @@ export const fetchExamDetails = async (examId: string): Promise<Exam> => {
 };
 
 export const fetchExamWithSets = async (examId: string): Promise<ExamWithSets> => {
+  if (!examId) {
+    throw new Error('Exam ID is required');
+  }
+
   try {
     // Fetch exam details first
-    const examResponse = await fetch(`${API_BASE_URL}/exam-details/${examId}`, { credentials: 'include' });
+    const examResponse = await fetch(`${API_BASE_URL}/exam-details/${examId}`, { 
+      credentials: 'include',
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
     
     if (!examResponse.ok) {
-      throw new Error(`HTTP error! exam: ${examResponse.status}`);
+      throw new Error(`Failed to fetch exam details: ${examResponse.status} ${examResponse.statusText}`);
     }
     
     const exam = await examResponse.json();
     
+    if (!exam) {
+      throw new Error('No exam data received from server');
+    }
+    
     // Try to fetch exam sets, but handle 404 gracefully
     let examSets;
     try {
-      const setsResponse = await fetch(`${API_BASE_URL}/exam-details/${examId}/sets`, { credentials: 'include' });
+      const setsResponse = await fetch(`${API_BASE_URL}/exam-details/${examId}/sets`, { 
+        credentials: 'include',
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
       
       if (setsResponse.ok) {
         examSets = await setsResponse.json();
@@ -155,7 +175,8 @@ export const fetchExamWithSets = async (examId: string): Promise<ExamWithSets> =
         console.log('Sets endpoint not found, using mock data');
         examSets = generateMockExamSets(examId);
       } else {
-        throw new Error(`HTTP error! sets: ${setsResponse.status}`);
+        console.warn(`Sets endpoint failed with status ${setsResponse.status}, using mock data`);
+        examSets = generateMockExamSets(examId);
       }
     } catch (error) {
       // If sets fetch fails, fall back to mock data
@@ -163,13 +184,25 @@ export const fetchExamWithSets = async (examId: string): Promise<ExamWithSets> =
       examSets = generateMockExamSets(examId);
     }
     
+    // Ensure examSets is an array
+    if (!Array.isArray(examSets)) {
+      examSets = generateMockExamSets(examId);
+    }
+    
     return { exam, examSets };
   } catch (error) {
     console.error('Error fetching exam with sets:', error);
-    // Fallback: if main exam fetch fails, try the fallback endpoint
-    const exam = await fetchExamDetails(examId);
-    const examSets = generateMockExamSets(examId);
-    return { exam, examSets };
+    
+    // Fallback: try the alternative endpoint
+    try {
+      console.log('Attempting fallback to fetchExamDetails...');
+      const exam = await fetchExamDetails(examId);
+      const examSets = generateMockExamSets(examId);
+      return { exam, examSets };
+    } catch (fallbackError) {
+      console.error('Fallback also failed:', fallbackError);
+      throw new Error(`Failed to load exam details. Please check your internet connection and try again. (${error instanceof Error ? error.message : 'Unknown error'})`);
+    }
   }
 };
 
@@ -860,7 +893,7 @@ export const fetchDashboardActivity = async (userId: string): Promise<DashboardA
 // Temporary function to generate mock exam sets until API is ready
 const generateMockExamSets = (examId: string): ExamSet[] => [
   {
-    _id: examId,
+    _id: `${examId}_set_1`,
     name: "Basic Concepts",
     description: "Fundamental concepts and basic problems",
     difficulty: "Easy",
@@ -873,7 +906,7 @@ const generateMockExamSets = (examId: string): ExamSet[] => [
     updatedAt: new Date().toISOString()
   },
   {
-    _id: examId,
+    _id: `${examId}_set_2`,
     name: "Practice Set",
     description: "Quick practice questions for confidence building",
     difficulty: "Easy",
@@ -886,7 +919,7 @@ const generateMockExamSets = (examId: string): ExamSet[] => [
     updatedAt: new Date().toISOString()
   },
   {
-    _id: examId,
+    _id: `${examId}_set_3`,
     name: "Intermediate Problems",
     description: "Standard difficulty questions with practical applications",
     difficulty: "Medium",
@@ -899,7 +932,7 @@ const generateMockExamSets = (examId: string): ExamSet[] => [
     updatedAt: new Date().toISOString()
   },
   {
-    _id: examId,
+    _id: `${examId}_set_4`,
     name: "Mock Test 1",
     description: "Full-length mock test simulating real exam conditions",
     difficulty: "Medium",
@@ -912,7 +945,7 @@ const generateMockExamSets = (examId: string): ExamSet[] => [
     updatedAt: new Date().toISOString()
   },
   {
-    _id: examId,
+    _id: `${examId}_set_5`,
     name: "Advanced Applications",
     description: "Complex problems requiring deep understanding",
     difficulty: "Hard",
@@ -925,7 +958,7 @@ const generateMockExamSets = (examId: string): ExamSet[] => [
     updatedAt: new Date().toISOString()
   },
   {
-    _id: examId,
+    _id: `${examId}_set_6`,
     name: "Final Assessment",
     description: "Comprehensive test covering all advanced topics",
     difficulty: "Hard",

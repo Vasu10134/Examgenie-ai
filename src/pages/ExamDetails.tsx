@@ -23,6 +23,7 @@ const ExamDetails = () => {
   const [examWithSets, setExamWithSets] = useState<ExamWithSets | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showAllInstructions, setShowAllInstructions] = useState(false);
 
   useEffect(() => {
     const loadExamDetails = async () => {
@@ -34,13 +35,19 @@ const ExamDetails = () => {
 
       try {
         setLoading(true);
+        setError(null);
         console.log("Fetching exam details for ID:", examId);
         const data = await fetchExamWithSets(examId);
         console.log("Exam with sets data received:", data);
+        
+        if (!data || !data.exam) {
+          throw new Error("No exam data received");
+        }
+        
         setExamWithSets(data);
       } catch (err) {
-        setError("Failed to load exam details");
         console.error("Error loading exam details:", err);
+        setError(err instanceof Error ? err.message : "Failed to load exam details");
       } finally {
         setLoading(false);
       }
@@ -231,27 +238,27 @@ const ExamDetails = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-2 gap-4 mb-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                     <div>
                       <div className="text-sm text-muted-foreground">
                         Category
                       </div>
                       <div className="font-medium">{exam.category}</div>
                     </div>
-                    <div>
+                    {/* <div>
                       <div className="text-sm text-muted-foreground">Level</div>
                       <div className="font-medium">{exam.level}</div>
-                    </div>
+                    </div> */}
                     <div>
                       <div className="text-sm text-muted-foreground">Type</div>
                       <div className="font-medium">{exam.type}</div>
                     </div>
-                    <div>
+                    {/* <div>
                       <div className="text-sm text-muted-foreground">
                         Attempts
                       </div>
                       <div className="font-medium">{exam.attempts}</div>
-                    </div>
+                    </div> */}
                   </div>
                   <div className="text-sm text-muted-foreground">
                     {exam.description}
@@ -295,7 +302,7 @@ const ExamDetails = () => {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {exam.instructions.slice(0, 6).map((instruction, index) => (
+              {(showAllInstructions ? exam.instructions : exam.instructions.slice(0, 6)).map((instruction, index) => (
                 <div key={index} className="flex items-start gap-2">
                   <div className="w-2 h-2 bg-primary rounded-full mt-2 flex-shrink-0"></div>
                   <span className="text-sm">{instruction}</span>
@@ -303,8 +310,13 @@ const ExamDetails = () => {
               ))}
             </div>
             {exam.instructions.length > 6 && (
-              <Button variant="ghost" size="sm" className="mt-3">
-                View All Instructions
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="mt-3 border-primary text-primary hover:bg-primary hover:text-white"
+                onClick={() => setShowAllInstructions(!showAllInstructions)}
+              >
+                {showAllInstructions ? 'Show Less' : 'View All Instructions'}
               </Button>
             )}
           </CardContent>
