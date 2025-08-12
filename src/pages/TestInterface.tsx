@@ -67,6 +67,7 @@ interface LocationState {
   userId?: string;
   examDetailsId?: string;
   examPaperId?: string;
+  isResuming?: boolean;
 }
 
 interface TestSection {
@@ -132,7 +133,8 @@ const TestInterface = () => {
     examData, 
     userId: stateUserId, 
     examDetailsId: stateExamDetailsId, 
-    examPaperId: stateExamPaperId 
+    examPaperId: stateExamPaperId,
+    isResuming: stateIsResuming 
   } = (location.state as LocationState) || {};
 
   // Determine user ID from state or localStorage
@@ -159,7 +161,7 @@ const TestInterface = () => {
   const [examSession, setExamSession] = useState<ExamSessionData | null>(null);
   const [sessionLoading, setSessionLoading] = useState(false);
   const [sessionError, setSessionError] = useState<string | null>(null);
-  const [isResuming, setIsResuming] = useState(false);
+  const [isResuming, setIsResuming] = useState(stateIsResuming || false);
   
   // Question state
   const [currentQuestion, setCurrentQuestion] = useState(0);

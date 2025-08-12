@@ -153,14 +153,86 @@ const getUserNameFromStorage = (): string => {
 
 const formatTimeSpent = (seconds: number): string => {
   const minutes = Math.floor(seconds / 60);
-  return `${minutes}m`;
+  const remainingSeconds = seconds % 60;
+  
+  if (minutes === 0) {
+    return `${remainingSeconds}s`;
+  } else if (remainingSeconds === 0) {
+    return `${minutes}m`;
+  } else {
+    return `${minutes}m ${remainingSeconds}s`;
+  }
 };
 
-const formatPercentage = (score?: number, maxScore?: number): string => {
-  if (score === undefined || maxScore === undefined || maxScore === 0) {
+const getExamTimeSpent = (item: ExamActivityItem): string => {
+  // For completed exams, use totalTimeSpentSeconds if available
+  if (item.status === 'submitted' && item.totalTimeSpentSeconds !== undefined && item.totalTimeSpentSeconds > 0) {
+    return formatTimeSpent(item.totalTimeSpentSeconds);
+  }
+  
+  // For paused exams, prefer totalTimeSpentSeconds if available
+  if (item.status === 'paused') {
+    if (item.totalTimeSpentSeconds !== undefined && item.totalTimeSpentSeconds > 0) {
+      return formatTimeSpent(item.totalTimeSpentSeconds);
+    }
+    
+    // Fallback to timeSpentSeconds
+    if (item.timeSpentSeconds && item.timeSpentSeconds > 0) {
+      return formatTimeSpent(item.timeSpentSeconds);
+    }
+    
+    // Calculate from timestamps if available
+    if (item.startedAt && item.pausedAt) {
+      const startTime = new Date(item.startedAt).getTime();
+      const pauseTime = new Date(item.pausedAt).getTime();
+      const timeSpentMs = pauseTime - startTime;
+      const timeSpentSeconds = Math.floor(timeSpentMs / 1000);
+      // Subtract any previous paused time if available
+      const actualTimeSpent = item.totalPausedSeconds ? 
+        Math.max(0, timeSpentSeconds - item.totalPausedSeconds) : 
+        timeSpentSeconds;
+      return formatTimeSpent(actualTimeSpent);
+    }
+    
+    // Show remaining time as fallback
+    if (item.remainingSeconds !== undefined && item.remainingSeconds > 0) {
+      return `${formatTimeSpent(item.remainingSeconds)} left`;
+    }
+  }
+  
+  // Final fallbacks for any status
+  if (item.totalTimeSpentSeconds && item.totalTimeSpentSeconds > 0) {
+    return formatTimeSpent(item.totalTimeSpentSeconds);
+  }
+  
+  if (item.timeSpentSeconds && item.timeSpentSeconds > 0) {
+    return formatTimeSpent(item.timeSpentSeconds);
+  }
+  
+  // If we have start time but no proper time calculation, estimate
+  if (item.startedAt) {
+    const startTime = new Date(item.startedAt).getTime();
+    const referenceTime = item.pausedAt || item.completedAt || item.lastActivityTime;
+    if (referenceTime) {
+      const endTime = new Date(referenceTime).getTime();
+      const estimatedTimeMs = endTime - startTime;
+      const estimatedTimeSeconds = Math.floor(estimatedTimeMs / 1000);
+      return formatTimeSpent(Math.max(0, estimatedTimeSeconds));
+    }
+  }
+  
+  return '-';
+};
+
+const formatPercentage = (score?: number | null, maxScore?: number | null): string => {
+  if (score === null || score === undefined || maxScore === null || maxScore === undefined || maxScore === 0 || isNaN(score) || isNaN(maxScore)) {
     return "-";
   }
-  return `${Math.round((score / maxScore) * 100)}%`;
+  const percentage = (score / maxScore) * 100;
+  if (isNaN(percentage)) {
+    return "-";
+  }
+  return `${Math.round(percentage)}%`;
 };
 
 export function Dashboard() {
@@ -202,8 +274,54 @@ export function Dashboard() {
   const handleAction = (sessionId: string, action: "Resume" | "Review", resultId?: string) => {
     console.log(`${action} clicked for session:`, sessionId);
     if (action === "Resume") {
-      // Handle resume logic
-      console.log("Resuming exam...");
+      // Find the exam activity item to get necessary data
+      const examActivity = examActivities.find(item => item.sessionId === sessionId);
+      if (!examActivity) {
+        console.error("Exam activity not found for session:", sessionId);
+        return;
+      }
+
+      // Get userId from localStorage
+      const getUserIdFromStorage = (): string | null => {
+        const userStr = localStorage.getItem('user');
+        if (userStr) {
+          try {
+            const user = JSON.parse(userStr);
+            return user._id;
+          } catch {
+            return null;
+          }
+        }
+        return null;
+      };
+
+      const userId = getUserIdFromStorage();
+      if (!userId) {
+        console.error("User ID not found in localStorage");
+        return;
+      }
+
+      // Navigate to TestInterface with proper state for resuming
+      navigate(`/test/${sessionId}`, {
+        state: {
+          examId: sessionId,
+          examDetailsId: examActivity.examDetailsId, 
+          examPaperId: examActivity.examPaperId,
+          userId: userId,
+          examData: {
+            _id: sessionId,
+            name: examActivity.examTitle,
+            description: examActivity.examDescription,
+            durationMinutes: Math.ceil((examActivity.remainingSeconds || 3600) / 60), // Convert remaining seconds to minutes
+            totalQuestions: examActivity.totalQuestions,
+            difficulty: "medium", // Default, will be overridden by backend
+            category: examActivity.category
+          },
+          isResuming: true // Flag to indicate this is a resume operation
+        }
+      });
+      
+      console.log("Navigating to resume exam with sessionId:", sessionId);
     } else {
       // Handle review logic
       if (resultId) {
@@ -218,10 +336,18 @@ export function Dashboard() {
     console.log(`Quick action clicked:`, actionType);
     switch (actionType) {
       case "resume-practice":
-        console.log("Resume practice clicked");
+        // Find the most recent paused exam
+        const pausedExam = examActivities.find(item => item.status === "paused");
+        if (pausedExam) {
+          handleAction(pausedExam.sessionId, "Resume");
+        } else {
+          console.log("No paused exams found");
+          // Optionally navigate to exams page or show a message
+          navigate('/exams');
+        }
         break;
       case "new-test":
-        console.log("New test clicked");
+        navigate('/exams');
         break;
       case "bookmarked":
         console.log("Bookmarked clicked");
@@ -345,21 +471,20 @@ export function Dashboard() {
                           <div className="flex items-center gap-2">
                             <span className="text-xs text-gray-500">Time</span>
                             <span className="text-sm font-medium text-black">
-                              {item.totalTimeSpentSeconds ? formatTimeSpent(item.totalTimeSpentSeconds) : 
-                               item.timeSpentSeconds ? formatTimeSpent(item.timeSpentSeconds) : '-'}
+                              {getExamTimeSpent(item)}
                             </span>
                           </div>
                           <div className="flex items-center gap-2">
                             <span className="text-xs text-gray-500">Score</span>
                             <span className="text-sm font-medium text-black">
-                              {item.percentage ? `${item.percentage}%` : 
+                              {item.percentage !== null && item.percentage !== undefined ? `${item.percentage}%` : 
                                formatPercentage(item.score, item.maxScore)}
                             </span>
                           </div>
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => handleAction(item.sessionId, item.action, item.resultId)}
+                            onClick={() => handleAction(item.sessionId, item.action as "Resume" | "Review", item.resultId)}
                           >
                             {item.action}
                           </Button>
@@ -573,11 +698,12 @@ export function Dashboard() {
                             ? new Date(item.pausedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
                             : new Date(item.startedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
                         
-                        const score = item.percentage ? `${item.percentage}%` : formatPercentage(item.score, item.maxScore);
+                        const score = item.percentage !== null && item.percentage !== undefined ? `${item.percentage}%` : formatPercentage(item.score, item.maxScore);
+                        const numericScore = score === "-" ? 0 : parseInt(score.replace('%', ''));
                         const scoreColor: "success" | "warning" | "danger" = 
                           score === "-" ? "warning" :
-                          parseInt(score) >= 80 ? "success" :
-                          parseInt(score) >= 60 ? "warning" : "danger";
+                          !isNaN(numericScore) && numericScore >= 80 ? "success" :
+                          !isNaN(numericScore) && numericScore >= 60 ? "warning" : "danger";
 
                         return (
                           <ActivityItem
@@ -587,7 +713,7 @@ export function Dashboard() {
                             score={score}
                             scoreColor={scoreColor}
                             action={item.action}
-                            onAction={() => handleAction(item.sessionId, item.action, item.resultId)}
+                            onAction={() => handleAction(item.sessionId, item.action as "Resume" | "Review", item.resultId)}
                           />
                         );
                       })}

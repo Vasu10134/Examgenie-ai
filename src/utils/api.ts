@@ -439,6 +439,7 @@ export interface PauseExamResponse {
     sessionId: string;
     status: string;
     pausedAt: string;
+    totalTimeSpentSeconds?: number;
   };
 }
 
@@ -547,6 +548,7 @@ export interface SubmitExamResponse {
     isPassed: boolean;
     completedAt: string;
     resultId: string;
+    totalTimeSpentSeconds?: number;
   };
 }
 
@@ -792,33 +794,35 @@ export interface DashboardActivitySummary {
 
 export interface ExamActivityItem {
   sessionId: string;
+  examDetailsId?: string;
+  examPaperId?: string;
   examTitle: string;
   examDescription: string;
   category: string;
-  department: string;
+  department?: string;
   totalQuestions: number;
   status: "submitted" | "paused";
   type: "completed" | "paused";
   progress: number;
   completedAt?: string;
   startedAt: string;
+  pausedAt?: string;
+  expectedEndTime?: string;
   totalTimeSpentSeconds?: number;
   totalPausedSeconds?: number;
-  score?: number;
-  maxScore?: number;
-  percentage?: number;
-  correctAnswers?: number;
-  incorrectAnswers?: number;
-  skippedQuestions?: number;
-  resultId?: string;
+  score?: number | null;
+  maxScore?: number | null;
+  percentage?: number | null;
+  correctAnswers?: number | null;
+  incorrectAnswers?: number | null;
+  skippedQuestions?: number | null;
+  resultId?: string | null;
   submissionType?: string;
   currentQuestionIndex?: number;
   timeSpentSeconds?: number;
   remainingSeconds?: number;
   lastActivityTime?: string;
-  pausedAt?: string;
-  expectedEndTime?: string;
-  action: "Review" | "Resume";
+  action: "Resume" | "Review";
 }
 
 export interface DashboardActivityResponse {
