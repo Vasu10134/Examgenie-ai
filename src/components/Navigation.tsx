@@ -10,6 +10,7 @@ import {
   BookOpen,
   LayoutDashboard,
   BarChart2,
+  Info,
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useGoogleLogin } from "@react-oauth/google";
@@ -26,6 +27,7 @@ const Navigation = () => {
     { label: "Pricing", href: "/pricing", icon: <BadgeDollarSign className="w-5 h-5" /> },
     { label: "Categories", href: "/categories", icon: <BookOpen className="w-5 h-5" /> },
     { label: "Exams", href: "/exams", icon: <Brain className="w-5 h-5" /> },
+    { label: "About", href: "/about", icon: <Info className="w-5 h-5" /> },
   ];
 
   const privateNavItems = [
