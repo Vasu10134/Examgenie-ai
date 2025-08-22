@@ -46,7 +46,14 @@ import {
   pauseExamSession, 
   PauseExamRequest,
   sectionTransition,
-  SectionTransitionRequest 
+  SectionTransitionRequest,
+  FocusEvent,
+  Violation,
+  reportFocusEvent,
+  ReportFocusEventRequest,
+  reportViolation,
+  ReportViolationRequest,
+  getSessionStatus
 } from "@/utils/api";
 
 // Components
@@ -68,6 +75,8 @@ interface LocationState {
   examDetailsId?: string;
   examPaperId?: string;
   isResuming?: boolean;
+  mode?: 'exam' | 'practice';
+  isPracticeMode?: boolean;
 }
 
 interface TestSection {
@@ -134,7 +143,9 @@ const TestInterface = () => {
     userId: stateUserId, 
     examDetailsId: stateExamDetailsId, 
     examPaperId: stateExamPaperId,
-    isResuming: stateIsResuming 
+    isResuming: stateIsResuming,
+    mode: examMode,
+    isPracticeMode: practiceMode 
   } = (location.state as LocationState) || {};
 
   // Determine user ID from state or localStorage
@@ -144,6 +155,17 @@ const TestInterface = () => {
   const examDetailsId = stateExamDetailsId || stateExamId || id;
   const examPaperId = stateExamPaperId || DEFAULT_EXAM_PAPER_ID;
   const examId = stateExamId || id;
+
+  // Determine if this is practice mode
+  const isPracticeMode = practiceMode || examMode === 'practice';
+  
+  // Debug log for practice mode detection
+  console.log('🎭 Practice mode detection:', {
+    practiceMode,
+    examMode,
+    isPracticeMode,
+    locationState: location.state
+  });
 
   // Fallback exam data if not provided
   const examInfoData = examData || {
@@ -212,6 +234,11 @@ const TestInterface = () => {
   const [heartbeatInterval, setHeartbeatInterval] = useState<NodeJS.Timeout | null>(null);
   const [lastHeartbeat, setLastHeartbeat] = useState<number>(Date.now());
   
+  // New session tracking state
+  const [focusEvents, setFocusEvents] = useState<FocusEvent[]>([]);
+  const [violations, setViolations] = useState<Violation[]>([]);
+  const [sessionMetadata, setSessionMetadata] = useState<any>(null);
+  
   // UI state
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showExitDialog, setShowExitDialog] = useState(false);
@@ -226,6 +253,11 @@ const TestInterface = () => {
   const [clockOffset, setClockOffset] = useState<number>(0);
   const [isPaused, setIsPaused] = useState(false);
   const [showPauseModal, setShowPauseModal] = useState(false);
+  
+  // Security and monitoring state
+  const [violationCount, setViolationCount] = useState<{ [key: string]: number }>({});
+  const [lastFocusLostTime, setLastFocusLostTime] = useState<number | null>(null);
+  const [totalPausedTime, setTotalPausedTime] = useState<number>(0);
 
   // Current question data reference
   const currentQuestionData = examSession?.currentQuestion?.question;
@@ -277,6 +309,80 @@ const TestInterface = () => {
   };
 
   /**
+   * Reports a violation to the backend
+   */
+  const handleViolation = useCallback(async (violationType: Violation['type'], details?: string, severity: Violation['severity'] = 'medium') => {
+    if (!examSession?.sessionId || isPracticeMode) return;
+    
+    try {
+      const violationRequest: ReportViolationRequest = {
+        sessionId: examSession.sessionId,
+        violation: {
+          type: violationType,
+          details,
+          severity
+        }
+      };
+      
+      const response = await reportViolation(violationRequest);
+      
+      if (response.success) {
+        console.log('Violation reported:', violationType);
+        
+        // Update local violation count
+        setViolationCount(prev => ({
+          ...prev,
+          [violationType]: (prev[violationType] || 0) + 1
+        }));
+        
+        // Handle severe violations (skip in practice mode)
+        if (response.action === 'terminate_session' && !isPracticeMode) {
+          alert('Session terminated due to violations. Submitting exam.');
+          await submitTest('auto_submitted');
+        } else if (response.warning) {
+          console.warn('Violation warning:', response.warning);
+        }
+      }
+    } catch (error) {
+      console.error('Error reporting violation:', error);
+    }
+  }, [examSession?.sessionId, isPracticeMode]);
+  
+  /**
+   * Reports focus events to the backend
+   */
+  const handleFocusEvent = useCallback(async (eventType: FocusEvent['type'], reason?: FocusEvent['reason']) => {
+    if (!examSession?.sessionId || isPracticeMode) return;
+    
+    try {
+      const focusRequest: ReportFocusEventRequest = {
+        sessionId: examSession.sessionId,
+        focusEvent: {
+          type: eventType,
+          reason
+        }
+      };
+      
+      const response = await reportFocusEvent(focusRequest);
+      
+      if (response.success) {
+        console.log('Focus event reported:', eventType);
+        
+        if (response.shouldPause) {
+          setIsPaused(true);
+          setShowPauseModal(true);
+        }
+        
+        if (response.pausedTime) {
+          setTotalPausedTime(prev => prev + response.pausedTime!);
+        }
+      }
+    } catch (error) {
+      console.error('Error reporting focus event:', error);
+    }
+  }, [examSession?.sessionId, isPracticeMode]);
+
+  /**
    * Performs automatic saving of current progress
    * Saves current question response, navigation state, and time tracking data
    */
@@ -300,9 +406,12 @@ const TestInterface = () => {
         }],
         navigationState: {
           currentQuestionIndex: currentQuestion,
-          visitedQuestions: Array.from(visitedQuestions)
+          visitedQuestions: Array.from(visitedQuestions),
+          bookmarkedQuestions: Array.from(flaggedQuestions)
         },
-        timeSpentData: updatedTimeSpent
+        timeSpentData: updatedTimeSpent,
+        focusEvents: focusEvents.slice(-10), // Send last 10 focus events
+        violations: violations.slice(-5) // Send last 5 violations
       };
       
       const response = await autoSaveExam(autoSaveRequest);
@@ -322,7 +431,7 @@ const TestInterface = () => {
         moveToNextSection();
       }
     }
-  }, [examSession?.sessionId, currentQuestionData, questionStartTime, currentQuestion, questionTimeSpent, answers, flaggedQuestions, visitedQuestions]);
+  }, [examSession?.sessionId, currentQuestionData, questionStartTime, currentQuestion, questionTimeSpent, answers, flaggedQuestions, visitedQuestions, focusEvents, violations]);
 
   /**
    * Loads exam interface with session data from API
@@ -367,6 +476,23 @@ const TestInterface = () => {
           }));
         }
       }
+    }
+
+    // Load session tracking data
+    if (sessionData.focusEvents) {
+      setFocusEvents(sessionData.focusEvents);
+    }
+    if (sessionData.violations) {
+      setViolations(sessionData.violations);
+    }
+    if (sessionData.metadata) {
+      setSessionMetadata(sessionData.metadata);
+    }
+    if (sessionData.totalPausedSeconds) {
+      setTotalPausedTime(sessionData.totalPausedSeconds);
+    }
+    if (sessionData.isPaused) {
+      setIsPaused(sessionData.isPaused);
     }
 
     // Initialize answers and flags from questionsStatus (API source of truth)
@@ -476,10 +602,28 @@ const TestInterface = () => {
         setSessionError(null);
         
         try {
+          // Collect browser and device metadata
+          const metadata = {
+            ipAddress: '', // Will be set by backend
+            userAgent: navigator.userAgent,
+            browserInfo: {
+              name: navigator.userAgent.includes('Chrome') ? 'Chrome' : 
+                    navigator.userAgent.includes('Firefox') ? 'Firefox' : 
+                    navigator.userAgent.includes('Safari') ? 'Safari' : 'Unknown',
+              version: navigator.userAgent.match(/(?:Chrome|Firefox|Safari)\/(\d+)/)?.[1] || 'Unknown'
+            },
+            deviceType: window.innerWidth > 1024 ? 'desktop' as const : 
+                       window.innerWidth > 768 ? 'tablet' as const : 'mobile' as const,
+            screenResolution: `${screen.width}x${screen.height}`,
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
+          };
+          
           const request: StartExamRequest = {
             userId,
             examDetailsId,
-            examPaperId
+            examPaperId,
+            isPracticeMode,
+            metadata
           };
           
           console.log('🚀 Starting exam session with request:', request);
@@ -502,7 +646,7 @@ const TestInterface = () => {
               // Check if the session is paused and needs to be resumed
               const sessionData = currentSessionResponse.data;
               
-              if (sessionData.status === 'paused') {
+              if (sessionData.isPaused) {
                 console.log('Session is paused, attempting to resume...');
                 
                 const resumeRequest: ResumeExamRequest = {
@@ -696,21 +840,26 @@ const TestInterface = () => {
         if (data.status === 'in_progress') {
           console.log('Heartbeat validation successful - time synced with server');
           
-          // Check if section time expired (remainingTime is 0 for section-based tests)
-          if (isTestSectionBased && data.remainingTime === 0) {
-            console.log('Server indicates section time expired, moving to next section');
-            moveToNextSection();
-          } else if (!isTestSectionBased && data.remainingTime === 0) {
-            console.log('Server indicates exam time expired, auto-submitting test');
-            submitTest('auto_submitted');
+          // Skip time-based actions in practice mode
+          if (!isPracticeMode) {
+            // Check if section time expired (remainingTime is 0 for section-based tests)
+            if (isTestSectionBased && data.remainingTime === 0) {
+              console.log('Server indicates section time expired, moving to next section');
+              moveToNextSection();
+            } else if (!isTestSectionBased && data.remainingTime === 0) {
+              console.log('Server indicates exam time expired, auto-submitting test');
+              submitTest('auto_submitted');
+            }
           }
         } else if (data.status === 'auto_submitted') {
-          // Handle auto-submit from backend
-          if (data.action === 'auto_submit_section') {
-            console.log('Backend indicates section auto-submitted, moving to next section');
-            moveToNextSection();
-          } else {
-            submitTest('auto_submitted');
+          // Handle auto-submit from backend (skip in practice mode)
+          if (!isPracticeMode) {
+            if (data.action === 'auto_submit_section') {
+              console.log('Backend indicates section auto-submitted, moving to next section');
+              moveToNextSection();
+            } else {
+              submitTest('auto_submitted');
+            }
           }
         } else if (data.status === 'completed') {
           // Session already completed
@@ -804,7 +953,8 @@ const TestInterface = () => {
   useEffect(() => {
     let interval: NodeJS.Timeout;
     
-    if (examSession?.sessionId && !isTestSectionBased && timeLeft > 0 && !isPaused) {
+    // Skip timer for practice mode
+    if (examSession?.sessionId && !isTestSectionBased && timeLeft > 0 && !isPaused && !isPracticeMode) {
       interval = setInterval(() => {
         setTimeLeft(prev => {
           const newTime = Math.max(0, prev - 1);
@@ -827,13 +977,14 @@ const TestInterface = () => {
         clearInterval(interval);
       }
     };
-  }, [examSession?.sessionId, isTestSectionBased, isTabVisible, isPaused]);
+  }, [examSession?.sessionId, isTestSectionBased, isTabVisible, isPaused, isPracticeMode]);
 
   // Overall timer countdown effect for section-based tests
   useEffect(() => {
     let interval: NodeJS.Timeout;
     
-    if (examSession?.sessionId && isTestSectionBased && overallTimeLeft > 0 && !isPaused) {
+    // Skip timer for practice mode
+    if (examSession?.sessionId && isTestSectionBased && overallTimeLeft > 0 && !isPaused && !isPracticeMode) {
       interval = setInterval(() => {
         setOverallTimeLeft(prev => {
           const newTime = Math.max(0, prev - 1);
@@ -855,13 +1006,14 @@ const TestInterface = () => {
         clearInterval(interval);
       }
     };
-  }, [examSession?.sessionId, isTestSectionBased, overallTimeLeft, isTabVisible, isPaused]);
+  }, [examSession?.sessionId, isTestSectionBased, overallTimeLeft, isTabVisible, isPaused, isPracticeMode]);
 
   // Conservative section timer countdown effect - defers to server for critical decisions
   useEffect(() => {
     let interval: NodeJS.Timeout;
     
-    if (examSession?.sessionId && isTestSectionBased && !isPaused) {
+    // Skip section timer for practice mode
+    if (examSession?.sessionId && isTestSectionBased && !isPaused && !isPracticeMode) {
       const currentSectionTime = sectionTimeLeft[currentSection];
       
       // Start timer if current section has time remaining and section is valid
@@ -912,7 +1064,7 @@ const TestInterface = () => {
         console.log(`Section timer stopped for section ${currentSection}`);
       }
     };
-  }, [examSession?.sessionId, isTestSectionBased, currentSection, sectionTimeLeft, testSections, isSectionTransitioning, isTabVisible, isPaused]);
+  }, [examSession?.sessionId, isTestSectionBased, currentSection, sectionTimeLeft, testSections, isSectionTransitioning, isTabVisible, isPaused, isPracticeMode]);
 
   // Tab visibility detection for security and time sync with auto-pause
   useEffect(() => {
@@ -920,15 +1072,49 @@ const TestInterface = () => {
       const isVisible = !document.hidden;
       setIsTabVisible(isVisible);
       
-      if (document.hidden) {
-        console.log('Tab hidden - showing pause modal');
+      // Skip auto-pause for practice mode
+      if (document.hidden && !isPracticeMode) {
+        console.log('Tab hidden - reporting focus lost and showing pause modal');
+        const focusLostTime = Date.now();
+        setLastFocusLostTime(focusLostTime);
+        
+        // Report focus lost event
+        handleFocusEvent('focus_lost', 'tab_switch');
+        
+        // Report violation if excessive tab switching
+        const recentFocusEvents = focusEvents.filter(e => 
+          Date.now() - new Date(e.timestamp).getTime() < 60000 // Last 1 minute
+        );
+        if (recentFocusEvents.length > 5) {
+          handleViolation('multiple_tab_switch', 'Excessive tab switching detected', 'high');
+        }
+        
         // Auto-pause when tab becomes hidden
         setIsPaused(true);
         setShowPauseModal(true);
       } else {
-        console.log('Tab visible - immediately syncing with server');
-        // Force immediate heartbeat when tab becomes visible to sync time
-        if (examSession?.sessionId) {
+        console.log('Tab visible - reporting focus gained and syncing with server');
+        
+        // Calculate pause duration if we have focus lost time
+        if (lastFocusLostTime) {
+          const pauseDuration = Math.floor((Date.now() - lastFocusLostTime) / 1000);
+          
+          // Report focus gained event with pause duration
+          handleFocusEvent('focus_gained');
+          
+          // Add to focus events with pause duration
+          const focusEvent: FocusEvent = {
+            type: 'focus_gained',
+            timestamp: new Date().toISOString(),
+            pauseDurationSeconds: pauseDuration
+          };
+          setFocusEvents(prev => [...prev, focusEvent]);
+          
+          setLastFocusLostTime(null);
+        }
+        
+        // Force immediate heartbeat when tab becomes visible to sync time (skip for practice mode)
+        if (examSession?.sessionId && !isPracticeMode) {
           // Small delay to ensure state is updated
           setTimeout(() => performHeartbeat(), 100);
         }
@@ -936,15 +1122,26 @@ const TestInterface = () => {
     };
     
     const handleWindowBlur = () => {
-      console.log('Window lost focus - showing pause modal');
-      // Auto-pause when window loses focus
-      setIsPaused(true);
-      setShowPauseModal(true);
+      // Skip auto-pause for practice mode
+      if (!isPracticeMode) {
+        console.log('Window lost focus - reporting focus lost and showing pause modal');
+        
+        // Report window blur event
+        handleFocusEvent('focus_lost', 'window_minimize');
+        
+        // Auto-pause when window loses focus
+        setIsPaused(true);
+        setShowPauseModal(true);
+      }
     };
     
     const handleWindowFocus = () => {
-      if (examSession?.sessionId && !document.hidden) {
-        console.log('Window focused - syncing time with server');
+      if (examSession?.sessionId && !document.hidden && !isPracticeMode) {
+        console.log('Window focused - reporting focus gained and syncing time with server');
+        
+        // Report focus gained event
+        handleFocusEvent('focus_gained');
+        
         setTimeout(() => performHeartbeat(), 100);
       }
     };
@@ -958,7 +1155,56 @@ const TestInterface = () => {
       window.removeEventListener('blur', handleWindowBlur);
       window.removeEventListener('focus', handleWindowFocus);
     };
-  }, [examSession?.sessionId, performHeartbeat]);
+  }, [examSession?.sessionId, performHeartbeat, isPracticeMode, handleFocusEvent, handleViolation, focusEvents, lastFocusLostTime]);
+
+  // Keyboard and right-click violation detection
+  useEffect(() => {
+    if (isPracticeMode) return;
+    
+    const handleKeyDown = (event: KeyboardEvent) => {
+      // Detect copy (Ctrl+C), paste (Ctrl+V), and dev tools (F12)
+      if (event.ctrlKey || event.metaKey) {
+        if (event.key === 'c' || event.key === 'C') {
+          handleViolation('copy_paste', 'Copy operation detected', 'medium');
+        } else if (event.key === 'v' || event.key === 'V') {
+          handleViolation('copy_paste', 'Paste operation detected', 'high');
+        }
+      }
+      
+      // Detect developer tools
+      if (event.key === 'F12' || 
+          (event.ctrlKey && event.shiftKey && event.key === 'I') ||
+          (event.ctrlKey && event.shiftKey && event.key === 'C')) {
+        handleViolation('dev_tools', 'Developer tools access attempted', 'critical');
+      }
+    };
+    
+    const handleRightClick = (event: MouseEvent) => {
+      event.preventDefault();
+      handleViolation('right_click', 'Right-click context menu attempted', 'low');
+    };
+    
+    // Detect dev tools by checking window dimensions
+    const handleResize = () => {
+      const threshold = 160; // Common dev tools height
+      const heightDiff = window.outerHeight - window.innerHeight;
+      const widthDiff = window.outerWidth - window.innerWidth;
+      
+      if (heightDiff > threshold || widthDiff > threshold) {
+        handleViolation('dev_tools', `Suspicious window resize detected: ${heightDiff}x${widthDiff}`, 'high');
+      }
+    };
+    
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('contextmenu', handleRightClick);
+    window.addEventListener('resize', handleResize);
+    
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('contextmenu', handleRightClick);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [isPracticeMode, handleViolation]);
 
   // Track visited questions
   useEffect(() => {
@@ -1109,65 +1355,93 @@ const TestInterface = () => {
         setIsSectionTransitioning(false);
       }, 500);
     } else {
-      // Last section - auto submit test
+      // Last section - auto submit test (skip in practice mode)
       console.log('Last section completed, auto-submitting test');
-      submitTest('auto_submitted');
+      if (!isPracticeMode) {
+        submitTest('auto_submitted');
+      }
     }
   };
 
   /**
    * Switches to a different section in section-based tests
-   * Prevents navigation to previous sections and future sections until current section time expires
+   * Prevents navigation to previous sections and future sections until current section time expires (except in practice mode)
    */
   const switchToSection = async (sectionIndex: number) => {
+    console.log('🔄 switchToSection called with index:', sectionIndex);
+    console.log('📊 Section switch state:', {
+      isSectionTransitioning,
+      currentSection,
+      sectionIndex,
+      testSectionsLength: testSections.length,
+      isPracticeMode
+    });
+    
     // Prevent navigation if transition is already in progress
     if (isSectionTransitioning) {
-      console.log('Section transition in progress, cannot switch manually');
+      console.log('❌ Section transition in progress, cannot switch manually');
       return;
     }
     
     if (sectionIndex < testSections.length) {
-      // Prevent navigation to previous sections
-      if (sectionIndex < currentSection) {
-        console.log('Navigation to previous sections is not allowed');
-        return;
+      // In practice mode, allow free navigation
+      if (!isPracticeMode) {
+        // Prevent navigation to previous sections
+        if (sectionIndex < currentSection) {
+          console.log('❌ Navigation to previous sections is not allowed');
+          return;
+        }
+        
+        // Prevent navigation to future sections unless current section time has expired
+        if (sectionIndex > currentSection) {
+          const currentSectionTimeRemaining = sectionTimeLeft[currentSection] || 0;
+          if (currentSectionTimeRemaining > 0) {
+            console.log('❌ Cannot navigate to future sections until current section time expires');
+            return;
+          }
+        }
+      } else {
+        console.log('✅ Practice mode: allowing free navigation');
       }
       
       // Check if already at target section
       if (sectionIndex === currentSection) {
-        console.log('Already at target section');
+        console.log('⚠️ Already at target section');
         return;
       }
       
-      // Prevent navigation to future sections unless current section time has expired
-      if (sectionIndex > currentSection) {
-        const currentSectionTimeRemaining = sectionTimeLeft[currentSection] || 0;
-        if (currentSectionTimeRemaining > 0) {
-          console.log('Cannot navigate to future sections until current section time expires');
-          return;
-        }
-      }
-      
+      console.log('🚀 Starting section transition');
       setIsSectionTransitioning(true);
       
-      // Notify backend about manual section transition
-      const backendSuccess = await notifyBackendSectionTransition(sectionIndex, 'manual_switch');
+      // Notify backend about manual section transition (skip for practice mode)
+      let backendSuccess = true;
+      if (!isPracticeMode) {
+        console.log('🌐 Notifying backend about section transition');
+        backendSuccess = await notifyBackendSectionTransition(sectionIndex, 'manual_switch');
+      } else {
+        console.log('🏃 Practice mode: skipping backend notification');
+      }
       
-      // Allow navigation to current section or future sections (only if time expired)
+      // Allow navigation
+      console.log('🎯 Setting new section:', sectionIndex);
+      console.log('🎯 Setting first question of new section:', testSections[sectionIndex].questions[0]);
       setCurrentSection(sectionIndex);
       setCurrentQuestion(testSections[sectionIndex].questions[0]);
       setShowExplanation(false);
       setQuestionStartTime(Date.now());
       
-      if (!backendSuccess) {
-        console.warn(`Manual section switch to ${sectionIndex} - backend sync failed, triggering heartbeat`);
+      if (!backendSuccess && !isPracticeMode) {
+        console.warn(`⚠️ Manual section switch to ${sectionIndex} - backend sync failed, triggering heartbeat`);
         setTimeout(() => performHeartbeat(), 1000);
       }
       
       // Reset transition flag after state updates
       setTimeout(() => {
+        console.log('✅ Section transition completed');
         setIsSectionTransitioning(false);
       }, 500);
+    } else {
+      console.log('❌ Invalid section index:', sectionIndex);
     }
   };
 
@@ -1188,6 +1462,34 @@ const TestInterface = () => {
    * Handles API communication and state updates
    */
   const navigateToSpecificQuestion = async (targetQuestionIndex: number) => {
+    console.log('🎯 navigateToSpecificQuestion called with index:', targetQuestionIndex);
+    
+    // For practice mode, bypass session checks and do local navigation
+    if (isPracticeMode) {
+      console.log('🏃 Practice mode: bypassing API calls for direct navigation');
+      
+      if (navigationLoading) {
+        console.log('❌ Navigation already in progress');
+        return;
+      }
+      
+      // Validate question belongs to current section for section-based tests
+      if (isTestSectionBased) {
+        const currentSectionData = testSections[currentSection];
+        if (!currentSectionData?.questions.includes(targetQuestionIndex)) {
+          console.log('❌ Question not in current section');
+          return; // Question not in current section
+        }
+      }
+      
+      console.log('🚀 Practice mode: setting question directly to:', targetQuestionIndex);
+      setCurrentQuestion(targetQuestionIndex);
+      setShowExplanation(false);
+      setQuestionStartTime(Date.now());
+      return;
+    }
+    
+    // Regular exam mode with API calls
     if (!examSession?.sessionId || navigationLoading) return;
     
     // Validate question belongs to current section for section-based tests
@@ -1226,6 +1528,8 @@ const TestInterface = () => {
    * Updates exam session state after successful navigation
    */
   const updateExamSessionAfterNavigation = (responseData: any) => {
+    console.log('🔄 updateExamSessionAfterNavigation called with data:', responseData);
+    
     setExamSession(prev => prev ? {
       ...prev,
       currentQuestion: {
@@ -1236,6 +1540,7 @@ const TestInterface = () => {
       }
     } : null);
     
+    console.log('🎯 Setting current question to:', responseData.questionIndex);
     setCurrentQuestion(responseData.questionIndex);
     setShowExplanation(false);
     setQuestionStartTime(Date.now());
@@ -1244,6 +1549,7 @@ const TestInterface = () => {
     if (responseData.userResponse?.selectedOption && responseData.question?.options) {
       const selectedOptionLetter = responseData.userResponse.selectedOption;
       const selectedOptionText = getOptionText(selectedOptionLetter, responseData.question.options);
+      console.log('💾 Loading saved answer:', { selectedOptionLetter, selectedOptionText });
       if (selectedOptionText) {
         setAnswers(prev => ({
           ...prev,
@@ -1252,6 +1558,7 @@ const TestInterface = () => {
       }
     } else {
       // Clear any previous answer for this question if no response from API
+      console.log('🧹 Clearing answer for question:', responseData.questionIndex);
       setAnswers(prev => {
         const newAnswers = { ...prev };
         delete newAnswers[responseData.questionIndex];
@@ -1261,6 +1568,7 @@ const TestInterface = () => {
     
     // Update timing if provided
     if (responseData.timing?.remainingTime) {
+      console.log('⏰ Updating timing:', responseData.timing);
       if (isTestSectionBased) {
         const activeSectionIndex = testSections.findIndex(s => s.id === responseData.navigation.currentSectionId);
         if (activeSectionIndex !== -1) {
@@ -1273,6 +1581,8 @@ const TestInterface = () => {
         setTimeLeft(responseData.timing.remainingTime);
       }
     }
+    
+    console.log('✅ Navigation update completed');
   };
 
 
@@ -1281,11 +1591,66 @@ const TestInterface = () => {
    * Respects section boundaries for section-based tests
    */
   const navigateToNextQuestion = async () => {
-    if (!examSession?.sessionId || navigationLoading) return;
+    console.log('🔄 navigateToNextQuestion called');
+    console.log('📊 Current state:', {
+      sessionId: examSession?.sessionId,
+      navigationLoading,
+      currentQuestion,
+      currentSection,
+      isTestSectionBased,
+      isPracticeMode,
+      testSectionsLength: testSections.length
+    });
+    
+    // For practice mode, bypass session checks and do local navigation
+    if (isPracticeMode) {
+      console.log('🏃 Practice mode: bypassing API calls for local navigation');
+      
+      if (navigationLoading) {
+        console.log('❌ Navigation already in progress');
+        return;
+      }
+      
+      const nextQuestionIndex = getNextQuestionIndex();
+      console.log('🎯 Next question index:', nextQuestionIndex);
+      
+      if (nextQuestionIndex === null) {
+        console.log('🚫 No next question available');
+        // In practice mode, allow moving to next section if available
+        if (isTestSectionBased && currentSection < testSections.length - 1) {
+          console.log('🔄 Practice mode: switching to next section');
+          await switchToSection(currentSection + 1);
+        }
+        return;
+      }
+      
+      console.log('🚀 Practice mode: setting question directly to:', nextQuestionIndex);
+      setCurrentQuestion(nextQuestionIndex);
+      setShowExplanation(false);
+      setQuestionStartTime(Date.now());
+      return;
+    }
+    
+    // Regular exam mode with API calls
+    if (!examSession?.sessionId || navigationLoading) {
+      console.log('❌ Early return - sessionId:', examSession?.sessionId, 'navigationLoading:', navigationLoading);
+      return;
+    }
     
     const nextQuestionIndex = getNextQuestionIndex();
-    if (nextQuestionIndex === null) return;
+    console.log('🎯 Next question index:', nextQuestionIndex);
     
+    if (nextQuestionIndex === null) {
+      console.log('🚫 No next question available');
+      // In exam mode, allow moving to next section if available
+      if (isTestSectionBased && currentSection < testSections.length - 1) {
+        console.log('🔄 Exam mode: switching to next section');
+        await switchToSection(currentSection + 1);
+      }
+      return;
+    }
+    
+    console.log('🚀 Calling performNavigation with index:', nextQuestionIndex);
     await performNavigation(nextQuestionIndex);
   };
 
@@ -1293,17 +1658,64 @@ const TestInterface = () => {
    * Gets the index of the next question, respecting section boundaries
    */
   const getNextQuestionIndex = (): number | null => {
+    console.log('🔍 getNextQuestionIndex called');
+    
     if (isTestSectionBased) {
+      console.log('📚 Section-based test mode');
       const currentSectionData = testSections[currentSection];
+      console.log('📖 Current section data:', {
+        sectionIndex: currentSection,
+        sectionData: currentSectionData,
+        questions: currentSectionData?.questions
+      });
+      
+      // Fallback for practice mode when testSections is not properly initialized
+      if (isPracticeMode && (!testSections.length || !currentSectionData)) {
+        console.log('🏃 Practice mode fallback: using simple sequential navigation');
+        const totalQuestions = examSession?.totalQuestions || examInfoData?.totalQuestions || 50;
+        const nextIndex = currentQuestion < totalQuestions - 1 ? currentQuestion + 1 : null;
+        console.log('📋 Practice fallback next:', {
+          currentQuestion,
+          totalQuestions,
+          nextIndex
+        });
+        return nextIndex;
+      }
+      
       if (currentSectionData) {
         const currentIndexInSection = currentSectionData.questions.indexOf(currentQuestion);
+        console.log('📍 Position in section:', {
+          currentQuestion,
+          currentIndexInSection,
+          sectionLength: currentSectionData.questions.length
+        });
+        
         if (currentIndexInSection < currentSectionData.questions.length - 1) {
-          return currentSectionData.questions[currentIndexInSection + 1];
+          const nextIndex = currentSectionData.questions[currentIndexInSection + 1];
+          console.log('✅ Next question in same section:', nextIndex);
+          return nextIndex;
         }
+        
+        // In practice mode, allow moving to next section
+        if (isPracticeMode && currentSection < testSections.length - 1) {
+          const nextSectionFirstQuestion = testSections[currentSection + 1].questions[0];
+          console.log('🔄 Practice mode: next section first question:', nextSectionFirstQuestion);
+          return nextSectionFirstQuestion;
+        }
+        
+        console.log('🔚 End of section reached, no next question available');
       }
       return null;
     } else {
-      return currentQuestion < (examSession?.totalQuestions || 0) - 1 ? currentQuestion + 1 : null;
+      console.log('📝 Regular test mode');
+      const totalQuestions = examSession?.totalQuestions || 0;
+      const nextIndex = currentQuestion < totalQuestions - 1 ? currentQuestion + 1 : null;
+      console.log('📋 Regular mode next:', {
+        currentQuestion,
+        totalQuestions,
+        nextIndex
+      });
+      return nextIndex;
     }
   };
 
@@ -1312,6 +1724,33 @@ const TestInterface = () => {
    * Respects section boundaries for section-based tests
    */
   const navigateToPreviousQuestion = async () => {
+    console.log('⏮️ navigateToPreviousQuestion called');
+    
+    // For practice mode, bypass session checks and do local navigation
+    if (isPracticeMode) {
+      console.log('🏃 Practice mode: bypassing API calls for local navigation');
+      
+      if (navigationLoading) {
+        console.log('❌ Navigation already in progress');
+        return;
+      }
+      
+      const previousQuestionIndex = getPreviousQuestionIndex();
+      console.log('⬅️ Previous question index:', previousQuestionIndex);
+      
+      if (previousQuestionIndex === null) {
+        console.log('🚫 No previous question available');
+        return;
+      }
+      
+      console.log('🚀 Practice mode: setting question directly to:', previousQuestionIndex);
+      setCurrentQuestion(previousQuestionIndex);
+      setShowExplanation(false);
+      setQuestionStartTime(Date.now());
+      return;
+    }
+    
+    // Regular exam mode with API calls
     if (!examSession?.sessionId || navigationLoading) return;
     
     const previousQuestionIndex = getPreviousQuestionIndex();
@@ -1325,6 +1764,11 @@ const TestInterface = () => {
    */
   const getPreviousQuestionIndex = (): number | null => {
     if (isTestSectionBased) {
+      // Fallback for practice mode when testSections is not properly initialized
+      if (isPracticeMode && (!testSections.length || !testSections[currentSection])) {
+        return currentQuestion > 0 ? currentQuestion - 1 : null;
+      }
+      
       const currentSectionData = testSections[currentSection];
       if (currentSectionData) {
         const currentIndexInSection = currentSectionData.questions.indexOf(currentQuestion);
@@ -1342,6 +1786,7 @@ const TestInterface = () => {
    * Performs the actual navigation request to the API
    */
   const performNavigation = async (targetIndex: number) => {
+    console.log('🔧 performNavigation called with targetIndex:', targetIndex);
     setNavigationLoading(true);
     const timeSpentOnCurrent = Math.floor((Date.now() - questionStartTime) / 1000);
     
@@ -1354,14 +1799,20 @@ const TestInterface = () => {
         selectedOption: getOptionLetter(answers[currentQuestion] || '')
       };
       
+      console.log('🌐 Making navigation API request:', navigationRequest);
       const response = await navigateToQuestion(navigationRequest);
+      console.log('📨 Navigation API response:', response);
       
       if (response.success) {
+        console.log('✅ Navigation successful, updating session');
         updateExamSessionAfterNavigation(response.data);
+      } else {
+        console.log('❌ Navigation failed:', response);
       }
     } catch (error) {
-      console.error('Navigation error:', error);
+      console.error('💥 Navigation error:', error);
     } finally {
+      console.log('🏁 Navigation completed, setting loading to false');
       setNavigationLoading(false);
     }
   };
@@ -1673,16 +2124,18 @@ const TestInterface = () => {
             <div className="flex items-center gap-2 sm:gap-4 md:gap-6 shrink-0">
               {/* Overall Exam Time */}
               <div className="text-center relative min-w-0">
-                <div className="text-xs text-muted-foreground">Overall Time</div>
+                <div className="text-xs text-muted-foreground">
+                  {isPracticeMode ? 'Practice Mode' : 'Overall Time'}
+                </div>
                 <div className={`text-sm sm:text-base md:text-lg font-bold transition-all duration-300 ${
-                  getTimerColorClass(isTestSectionBased 
-                    ? displayOverallTime
-                    : displayTime)
+                  isPracticeMode 
+                    ? 'text-green-600' // Show green for practice mode
+                    : getTimerColorClass(isTestSectionBased ? displayOverallTime : displayTime)
                 }`}>
-                  {formatTime(isTestSectionBased 
-                    ? displayOverallTime
-                    : displayTime
-                  )}
+                  {isPracticeMode 
+                    ? '∞ Unlimited' 
+                    : formatTime(isTestSectionBased ? displayOverallTime : displayTime)
+                  }
                 </div>
                 {/* Connection status indicator */}
                 {(heartbeatFailures > 0 || networkLatency > 2000) && (
@@ -1751,16 +2204,17 @@ const TestInterface = () => {
           {isTestSectionBased && (
             <div className="mt-4 flex flex-wrap gap-1 sm:gap-2 justify-center overflow-x-auto">
               {testSections.map((section, index) => {
-                const isPreviousSection = index < currentSection;
                 const isCurrentSection = index === currentSection;
-                const isFutureSection = index > currentSection;
-                const currentSectionTimeRemaining = sectionTimeLeft[currentSection] || 0;
-                const canAccessFutureSection = currentSectionTimeRemaining <= 0;
-                const isDisabled = isPreviousSection || (isFutureSection && !canAccessFutureSection);
+                
+                // In practice mode, allow access to all sections
+                const isDisabled = isPracticeMode ? false : (
+                  index < currentSection || 
+                  (index > currentSection && (sectionTimeLeft[currentSection] || 0) > 0)
+                );
                 
                 return (
                   <Button
-                    key={section.id}
+                    key={`section-${section.id}-${index}`}
                     variant={isCurrentSection ? "default" : "outline"}
                     size="sm"
                     onClick={() => !isDisabled ? switchToSection(index) : undefined}
@@ -1782,12 +2236,15 @@ const TestInterface = () => {
                         isDisabled ? 'bg-muted-foreground/20' : ''
                       }`}
                     >
-                      {formatTime(displaySectionTime[index] || 0)}
+                      {isPracticeMode 
+                        ? 'Practice' 
+                        : formatTime(displaySectionTime[index] || 0)
+                      }
                     </Badge>
-                    {isPreviousSection && (
+                    {!isPracticeMode && index < currentSection && (
                       <span className="ml-1 text-xs opacity-75">✓</span>
                     )}
-                    {isFutureSection && !canAccessFutureSection && (
+                    {!isPracticeMode && index > currentSection && (sectionTimeLeft[currentSection] || 0) > 0 && (
                       <span className="ml-1 text-xs opacity-75">🔒</span>
                     )}
                   </Button>
@@ -1827,7 +2284,7 @@ const TestInterface = () => {
 
                     return (
                       <button
-                        key={questionIndex}
+                        key={`question-${questionIndex}-${currentSection}`}
                         onClick={() => navigateToSpecificQuestion(questionIndex)}
                         className={`w-full p-3 sm:p-4 text-left border rounded-lg transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] ${isCurrent
                           ? 'border-primary bg-primary/10 text-primary shadow-sm'
@@ -1972,7 +2429,10 @@ const TestInterface = () => {
                   ) : (
                     <div className="flex gap-2">
                       <Button 
-                        onClick={navigateToNextQuestion} 
+                        onClick={() => {
+                          console.log('🖱️ Next button clicked!');
+                          navigateToNextQuestion();
+                        }}
                         disabled={navigationLoading}
                         className="flex items-center gap-1 sm:gap-2"
                       >
@@ -1983,13 +2443,13 @@ const TestInterface = () => {
                         <Button 
                           variant="outline" 
                           onClick={() => switchToSection(currentSection + 1)}
-                          disabled={(sectionTimeLeft[currentSection] || 0) > 0}
+                          disabled={!isPracticeMode && (sectionTimeLeft[currentSection] || 0) > 0}
                           className="flex items-center gap-1 sm:gap-2"
                         >
                           <span className="text-sm sm:text-base">
-                            {(sectionTimeLeft[currentSection] || 0) > 0 ? 'Complete Section First' : 'Next Section'}
+                            {!isPracticeMode && (sectionTimeLeft[currentSection] || 0) > 0 ? 'Complete Section First' : 'Next Section'}
                           </span>
-                          {(sectionTimeLeft[currentSection] || 0) > 0 ? (
+                          {!isPracticeMode && (sectionTimeLeft[currentSection] || 0) > 0 ? (
                             <span className="text-xs opacity-75">🔒</span>
                           ) : (
                             <ArrowRight className="w-4 h-4" />

@@ -408,14 +408,24 @@ const ExamDetails = () => {
                           </span>
                         </div>
                       </div>
-                      <Button 
-                        className={`w-full ${colors.button} text-white`}
-                        onClick={() => navigate(`/test/${examSet._id}`, { 
-                          state: { examId: examSet._id, mode: 'practice', timingConfig: exam.timingConfig } 
-                        })}
-                      >
-                        ▶ Start Practice
-                      </Button>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button 
+                          className={`${colors.button} text-white text-xs`}
+                          onClick={() => navigate(`/test/${examSet._id}`, { 
+                            state: { examId: examSet._id, mode: 'exam', timingConfig: exam.timingConfig } 
+                          })}
+                        >
+                          📝 Exam Mode
+                        </Button>
+                        <Button 
+                          className={`${colors.button} text-white text-xs`}
+                          onClick={() => navigate(`/test/${examSet._id}`, { 
+                            state: { examId: examSet._id, mode: 'practice', timingConfig: exam.timingConfig, isPracticeMode: true } 
+                          })}
+                        >
+                          📚 Practice Mode
+                        </Button>
+                      </div>
                     </CardContent>
                   </Card>
                 );
@@ -482,14 +492,24 @@ const ExamDetails = () => {
                           </span>
                         </div>
                       </div>
-                      <Button 
-                        className={`w-full ${colors.button} text-white`}
-                        onClick={() => navigate(`/test/${examSet._id}`, { 
-                          state: { examId: examSet._id, mode: 'practice', timingConfig: exam.timingConfig } 
-                        })}
-                      >
-                        ▶ Start Practice
-                      </Button>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button 
+                          className={`${colors.button} text-white text-xs`}
+                          onClick={() => navigate(`/test/${examSet._id}`, { 
+                            state: { examId: examSet._id, mode: 'exam', timingConfig: exam.timingConfig } 
+                          })}
+                        >
+                          📝 Exam Mode
+                        </Button>
+                        <Button 
+                          className={`${colors.button} text-white text-xs`}
+                          onClick={() => navigate(`/test/${examSet._id}`, { 
+                            state: { examId: examSet._id, mode: 'practice', timingConfig: exam.timingConfig, isPracticeMode: true } 
+                          })}
+                        >
+                          📚 Practice Mode
+                        </Button>
+                      </div>
                     </CardContent>
                   </Card>
                 );
@@ -556,14 +576,24 @@ const ExamDetails = () => {
                           </span>
                         </div>
                       </div>
-                      <Button 
-                        className={`w-full ${colors.button} text-white`}
-                        onClick={() => navigate(`/test/${examSet._id}`, { 
-                          state: { examId: examSet._id, mode: 'practice', timingConfig: exam.timingConfig } 
-                        })}
-                      >
-                        ▶ Start Practice
-                      </Button>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button 
+                          className={`${colors.button} text-white text-xs`}
+                          onClick={() => navigate(`/test/${examSet._id}`, { 
+                            state: { examId: examSet._id, mode: 'exam', timingConfig: exam.timingConfig } 
+                          })}
+                        >
+                          📝 Exam Mode
+                        </Button>
+                        <Button 
+                          className={`${colors.button} text-white text-xs`}
+                          onClick={() => navigate(`/test/${examSet._id}`, { 
+                            state: { examId: examSet._id, mode: 'practice', timingConfig: exam.timingConfig, isPracticeMode: true } 
+                          })}
+                        >
+                          📚 Practice Mode
+                        </Button>
+                      </div>
                     </CardContent>
                   </Card>
                 );

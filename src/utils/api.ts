@@ -274,8 +274,9 @@ export interface ExamSection {
 }
 
 export interface ExamTiming {
-  type: 'section-based' | 'overall';
+  type: 'section-based' | 'overall' | 'hybrid';
   startTime: string;
+  endTime?: string;
   expectedEndTime: string;
   lastActivityTime: string;
   totalDurationMinutes: number;
@@ -318,27 +319,99 @@ export interface QuestionStatus {
   timeSpent: number;
 }
 
+// Focus and violation tracking interfaces
+export interface FocusEvent {
+  type: 'focus_lost' | 'focus_gained' | 'tab_switch' | 'window_minimize';
+  timestamp: string;
+  reason?: 'tab_switch' | 'window_minimize' | 'browser_blur' | 'manual_pause';
+  pauseDurationSeconds?: number;
+}
+
+export interface Violation {
+  type: 'multiple_tab_switch' | 'copy_paste' | 'right_click' | 'dev_tools' | 'excessive_pause';
+  timestamp: string;
+  details?: string;
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  handled: boolean;
+}
+
+export interface SessionMetadata {
+  ipAddress: string;
+  userAgent: string;
+  browserInfo?: {
+    name: string;
+    version: string;
+  };
+  deviceType: 'desktop' | 'tablet' | 'mobile';
+  screenResolution?: string;
+  timezone?: string;
+  autoSaveCount: number;
+  lastAutoSave?: string;
+  startLocation?: string;
+}
+
+export interface NavigationData {
+  currentQuestionIndex: number;
+  currentSectionId?: string;
+  visitedQuestions: number[];
+  bookmarkedQuestions: number[];
+  questionSequence: Array<{
+    questionIndex: number;
+    timestamp: string;
+    timeSpent: number;
+  }>;
+}
+
 export interface ExamSessionData {
   sessionId: string;
+  userId?: string;
+  examDetailsId?: string;
+  examPaperId?: string;
+  isPracticeMode?: boolean;
+  status?: 'not_started' | 'in_progress' | 'completed' | 'auto_submitted' | 'expired' | 'terminated';
   examTitle: string;
   totalQuestions: number;
   durationMinutes: number;
-  timingType: 'section-based' | 'overall';
-  currentQuestion: {
+  timingType: 'section-based' | 'overall' | 'hybrid';
+  currentQuestion?: {
     index: number;
     question: ExamQuestion;
-    sectionId: string;
+    sectionId?: string;
   };
   timing: ExamTiming;
   instructions: string[];
   questionsStatus?: QuestionStatus[];
+  navigation?: NavigationData;
+  focusEvents?: FocusEvent[];
+  violations?: Violation[];
+  metadata?: SessionMetadata;
+  totalPausedSeconds?: number;
+  isPaused?: boolean;
+  maxAllowedPauseSeconds?: number;
+  progress?: {
+    attempted: number;
+    markedForReview: number;
+    totalQuestions: number;
+  };
 }
 
 export interface StartExamRequest {
   userId: string;
   examDetailsId: string;
   examPaperId: string;
+  isPracticeMode?: boolean;
   location?: string;
+  metadata?: {
+    ipAddress?: string;
+    userAgent?: string;
+    browserInfo?: {
+      name: string;
+      version: string;
+    };
+    deviceType?: 'desktop' | 'tablet' | 'mobile';
+    screenResolution?: string;
+    timezone?: string;
+  };
 }
 
 export interface StartExamResponse {
@@ -413,21 +486,9 @@ export interface ResumeExamRequest {
 export interface ResumeExamResponse {
   success: boolean;
   message: string;
-  data: {
-    sessionId: string;
-    status: string;
-    examTitle: string;
-    currentQuestion: {
-      index: number;
-      question: ExamQuestion;
-      userResponse: UserResponse;
-      sectionId: string;
-    };
-    timing: ExamTiming & {
-      totalPausedTime?: number;
-    };
-    navigation: NavigationData;
-    progress: {
+  data: ExamSessionData & {
+    userResponse?: UserResponse;
+    progress?: {
       totalQuestions: number;
       attempted: number;
       markedForReview: number;
@@ -507,6 +568,8 @@ export interface NavigationRequest {
   timeSpentOnCurrent: number;
   currentQuestionId: string;
   selectedOption: string;
+  focusEvents?: FocusEvent[];
+  violations?: Violation[];
 }
 
 export interface UserResponse {
@@ -516,13 +579,7 @@ export interface UserResponse {
   timeSpent: number;
 }
 
-export interface NavigationData {
-  currentQuestionIndex: number;
-  currentSectionId: string;
-  visitedQuestions: number[];
-  bookmarkedQuestions: number[];
-  questionSequence: any[];
-}
+// This interface is now defined above with the new session data structure
 
 export interface NavigationTiming {
   remainingTime: number;
@@ -597,8 +654,11 @@ export interface AutoSaveRequest {
   navigationState: {
     currentQuestionIndex: number;
     visitedQuestions: number[];
+    bookmarkedQuestions?: number[];
   };
   timeSpentData: { [key: string]: number };
+  focusEvents?: FocusEvent[];
+  violations?: Violation[];
 }
 
 export interface AutoSaveResponse {
@@ -886,6 +946,123 @@ export const fetchDashboardActivity = async (userId: string): Promise<DashboardA
     return data;
   } catch (error) {
     console.error('Error fetching dashboard activity:', error);
+    throw error;
+  }
+};
+
+// Focus and Violation Tracking APIs
+export interface ReportViolationRequest {
+  sessionId: string;
+  violation: {
+    type: 'multiple_tab_switch' | 'copy_paste' | 'right_click' | 'dev_tools' | 'excessive_pause';
+    details?: string;
+    severity?: 'low' | 'medium' | 'high' | 'critical';
+  };
+}
+
+export interface ReportViolationResponse {
+  success: boolean;
+  message?: string;
+  warning?: string;
+  action?: 'warning' | 'terminate_session';
+}
+
+export const reportViolation = async (request: ReportViolationRequest): Promise<ReportViolationResponse> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/paper/report-violation`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      credentials: 'include',
+      body: JSON.stringify(request),
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error reporting violation:', error);
+    throw error;
+  }
+};
+
+export interface ReportFocusEventRequest {
+  sessionId: string;
+  focusEvent: {
+    type: 'focus_lost' | 'focus_gained' | 'tab_switch' | 'window_minimize';
+    reason?: 'tab_switch' | 'window_minimize' | 'browser_blur' | 'manual_pause';
+  };
+}
+
+export interface ReportFocusEventResponse {
+  success: boolean;
+  message?: string;
+  pausedTime?: number;
+  shouldPause?: boolean;
+}
+
+export const reportFocusEvent = async (request: ReportFocusEventRequest): Promise<ReportFocusEventResponse> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/paper/focus-event`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      credentials: 'include',
+      body: JSON.stringify(request),
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error reporting focus event:', error);
+    throw error;
+  }
+};
+
+// Session Status API
+export interface SessionStatusResponse {
+  success: boolean;
+  data: {
+    sessionId: string;
+    status: string;
+    isPaused: boolean;
+    totalPausedSeconds: number;
+    violations: Violation[];
+    focusEvents: FocusEvent[];
+    lastActivityTime: string;
+  };
+}
+
+export const getSessionStatus = async (sessionId: string): Promise<SessionStatusResponse> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/paper/session-status/${sessionId}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error getting session status:', error);
     throw error;
   }
 };
