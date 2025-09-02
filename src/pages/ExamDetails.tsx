@@ -6,7 +6,6 @@ import { Badge } from "@/components/ui/badge";
 import {
   ArrowLeft,
   BookOpen,
-  Target,
   TrendingUp,
   CheckCircle,
   Info,
@@ -255,69 +254,41 @@ const ExamDetails = () => {
       <div className="container mx-auto px-4 py-8">
         {/* Exam Overview Section */}
         <div className="mb-8">
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-            {/* Exam Info */}
-            <div className="lg:col-span-3">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Info className="h-5 w-5" />
-                    About This Exam
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-                    <div>
-                      <div className="text-sm text-muted-foreground">
-                        Category
-                      </div>
-                      <div className="font-medium">{exam.category}</div>
-                    </div>
-                    {/* <div>
-                      <div className="text-sm text-muted-foreground">Level</div>
-                      <div className="font-medium">{exam.level}</div>
-                    </div> */}
-                    <div>
-                      <div className="text-sm text-muted-foreground">Type</div>
-                      <div className="font-medium">{exam.type}</div>
-                    </div>
-                    {/* <div>
-                      <div className="text-sm text-muted-foreground">
-                        Attempts
-                      </div>
-                      <div className="font-medium">{exam.attempts}</div>
-                    </div> */}
-                  </div>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Info className="h-5 w-5" />
+                About This Exam
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                <div>
                   <div className="text-sm text-muted-foreground">
-                    {exam.description}
+                    Category
                   </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Quick Actions */}
-            <div>
-              <Card className="border-primary/20">
-                <CardHeader>
-                  <CardTitle className="text-center text-sm">
-                    Quick Start
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="text-center space-y-3">
-                  <div className="p-3 bg-primary/5 rounded-lg">
-                    <Target className="h-6 w-6 text-primary mx-auto mb-1" />
-                    <div className="text-xs text-muted-foreground">
-                      {examSets.length} practice sets available
-                    </div>
+                  <div className="font-medium">{exam.category}</div>
+                </div>
+                {/* <div>
+                  <div className="text-sm text-muted-foreground">Level</div>
+                  <div className="font-medium">{exam.level}</div>
+                </div> */}
+                <div>
+                  <div className="text-sm text-muted-foreground">Type</div>
+                  <div className="font-medium">{exam.type}</div>
+                </div>
+                {/* <div>
+                  <div className="text-sm text-muted-foreground">
+                    Attempts
                   </div>
-                  <Button size="sm" className="w-full">
-                    <BookOpen className="h-3 w-3 mr-1" />
-                    View Instructions
-                  </Button>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
+                  <div className="font-medium">{exam.attempts}</div>
+                </div> */}
+              </div>
+              <div className="text-sm text-muted-foreground">
+                {exam.description}
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         {/* Instructions */}

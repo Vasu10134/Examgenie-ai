@@ -50,7 +50,7 @@ const ExamCard = ({
             {category}
           </Badge>
         </div>
-        <p className="text-sm text-muted-foreground leading-relaxed">
+        <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3">
           {description}
         </p>
       </CardHeader>
