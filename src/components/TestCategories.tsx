@@ -44,7 +44,7 @@ const TestCategories = () => {
           _id: dept._id,
           name: dept.name,
           description: dept.description,
-          totalExams: dept.totalCategory || 0,
+          totalExams: dept.totalExams || 0,
           icon: getIconForDepartment(dept.name)
         }));
         setDepartments(transformedDepartments);
